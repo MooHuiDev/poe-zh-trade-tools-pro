@@ -5145,7 +5145,6 @@
   "socketedspellsaresupportedbylevel#windburst": "插上的法术被 # 级的风爆术辅助",
   "socketedspellsaresupportedbylevel#witheringtouch": "插上的法术被 # 级的凋零之触辅助",
   "theattacktimeofyourmainhandweapon": "你主手武器的攻击时间",
-  "socketedgemsdeal#moredamagepersocketedskillgem": "每个镶嵌的技能宝石使镶嵌的宝石伤害总增 #%",
   "nearbyallieshave#increasedimpaleeffect": "周围友军的穿刺效果提高 #%",
   "nearbyallieshave#reducedimpaleeffect": "周围友军的穿刺效果降低 #%"
  },
@@ -5249,7 +5248,6 @@
    "nearbyallieshave#reducedimpaleeffect"
   ],
   "cn": [
-   "socketedgemsdeal#moredamagepersocketedskillgem",
    "nearbyallieshave#increasedimpaleeffect",
    "nearbyallieshave#reducedimpaleeffect"
   ]

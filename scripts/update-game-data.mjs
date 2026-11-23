@@ -54,9 +54,9 @@ if (!TW) {
 }
 for (const f of [TW, GLOBAL].filter(Boolean)) if (!fs.existsSync(f)) { console.error('not found:', f); process.exit(1) }
 
-let openGgpk
+let openGgpk, openBundlesDir
 try {
-  ;({ openGgpk } = await import('./lib/ggpk.mjs'))
+  ;({ openGgpk, openBundlesDir } = await import('./lib/ggpk.mjs'))
 } catch {
   console.error('Missing dev dependencies. Run `pnpm install` first (needs pathofexile-dat + ooz-wasm).')
   process.exit(1)
@@ -182,6 +182,33 @@ else {
     ? `- ⚠ **${diff.length} of ${files.length} files differ** — the two clients are on different patches. Update the older one before trusting this run.`
     : `- ✅ all ${files.length} compared files identical`, ...sample(diff, 20), '')
   if (diff.length) log(`⚠ ${diff.length} files differ between the clients`)
+}
+
+// ------------------------------------------------------------------ 4b. 騰訊服 client up to date?
+// The 国服 client only updates when WeGame is opened and logged in, so it can
+// lag behind. Compare its English item / unique names with the Taiwan client:
+// names the Taiwan client has but the 国服 client lacks = the 国服 client is
+// probably on an older patch (its Simplified data would miss those).
+if (CN) {
+  R.push('## 4b. 騰訊服 client (Simplified source)', '')
+  try {
+    const t = openGgpk(TW), c = openBundlesDir(CN)
+    const norm = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+    const names = (g) => {
+      const wl = g.column('data/words.datc64', 0, { integer: { unsigned: false, size: 4 } })
+      const w = g.column('data/words.datc64', 4).filter((_, i) => wl[i] === 6)
+      const b = g.column('data/baseitemtypes.datc64', 32)
+      return new Set([...w, ...b].map(norm).filter(Boolean))
+    }
+    const A = names(t), B = names(c)
+    const missing = [...A].filter((k) => !B.has(k))
+    const when = (p) => { try { return fs.statSync(p).mtime.toISOString().slice(0, 10) } catch { return '?' } }
+    R.push(`- files last changed: Taiwan client ${when(TW)} · 騰訊服 client ${when(path.join(CN, '_.index.bin'))}`)
+    R.push(missing.length > 20
+      ? `- ⚠ **${missing.length} item / unique names exist in the Taiwan client but not in the 騰訊服 client** — it is probably on an older patch. Open WeGame, log in and let it update, then re-run.`
+      : `- ✅ up to date enough (${missing.length} names only in the Taiwan client)`, ...sample(missing, 15), '')
+    if (missing.length > 20) log(`⚠ 騰訊服 client looks out of date (${missing.length} names missing)`)
+  } catch (e) { R.push(`- ⚠ check failed: ${e.message}`, '') }
 }
 
 // ------------------------------------------------------------------ 5. write + tests
