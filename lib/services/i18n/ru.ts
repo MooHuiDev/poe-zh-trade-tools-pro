@@ -40,7 +40,7 @@ export const russianTranslations: Record<string, TranslationValue> = {
   "popup.shortcut.craftPoe1": "Craft of Exile PoE 1",
   "popup.shortcut.craftPoe2": "Craft of Exile PoE 2",
   "popup.shortcut.poedb": "PoEDB",
-  "popup.shortcut.poe2db": "PoE2Db",
+  "popup.shortcut.poe2db": "PoE2DB",
   "popup.shortcut.ninja": "poe.ninja",
   "settings.tabs.interface": "Общие",
   "settings.sidebarTitle": "Положение панели",

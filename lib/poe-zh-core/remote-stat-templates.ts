@@ -21,6 +21,9 @@ export type RemoteStatTemplates = {
   cnText?: Record<string, string>
   /** Official 国服 base-item names, keyed lowercase a-z0-9 English. */
   cnName?: Record<string, string>
+  /** Magic-item affix names per mod domain: { domain: { a-z English: zh } }. */
+  twAffix?: Record<string, Record<string, string>>
+  cnAffix?: Record<string, Record<string, string>>
 }
 
 /** How long a finished download is reused before the next call fetches again. */

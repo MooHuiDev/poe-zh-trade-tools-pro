@@ -24,6 +24,21 @@ export const inferRealmFromLeagues = (
 }
 
 /**
+ * PoE1 / PoE2 check for an imported folder: a folder only shows on its own
+ * game's trade site, so importing a PoE2 folder on the PoE1 site used to say
+ * "imported" while nothing appeared (it went into the PoE2 list). Returns the
+ * game the folder belongs to when it is NOT the current one, else null.
+ */
+export const importGameMismatch = (
+  folderVersion: string | undefined,
+  currentVersion: string
+): "PoE1" | "PoE2" | null => {
+  const v = folderVersion === "2" ? "2" : "1"
+  if (v === currentVersion) return null
+  return v === "2" ? "PoE2" : "PoE1"
+}
+
+/**
  * Which server an imported folder goes to.
  * - The folder's server = the one written in the export (4.1.12+), otherwise
  *   guessed from its searches' leagues (older exports, and folders made before

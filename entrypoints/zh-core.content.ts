@@ -1,6 +1,7 @@
 import { tradeHosts } from "~/lib/config/trade-hosts"
 import { getTradeTranslationState } from "~/lib/services/trade-translation"
 import { UI_STRINGS_EVENT, UI_STRINGS_LS_KEY } from "~/lib/poe-zh-core/site-ui-strings"
+import { POE2_LS, POE2_LS_KEYS } from "~/lib/poe-zh-core/poe2-keys"
 
 /**
  * Self-built translation core — trade-site cache injection.
@@ -28,7 +29,10 @@ export default defineContentScript({
       "lscache-tradestats",
       "lscache-tradedata",
       "lscache-tradefilters",
-      "lscache-tradeitems"
+      "lscache-tradeitems",
+      // POE2 (/trade2) data — our own keys (same origin as POE1, so they must
+      // not share the POE1 keys; read by zh-api-i18n / zh-filter-search).
+      ...POE2_LS_KEYS
     ]
 
     // Live language switch (繁↔简, or translation on/off) on a page that's
@@ -97,12 +101,19 @@ export default defineContentScript({
     }
     const cn = state.language === "zh-cn"
 
-    const STORE_TO_LS: Record<string, string> = {
-      [cn ? "zhCore_cn_stats" : "zhCore_stats"]: "lscache-tradestats",
-      [cn ? "zhCore_cn_static" : "zhCore_static"]: "lscache-tradedata",
-      [cn ? "zhCore_cn_filters" : "zhCore_filters"]: "lscache-tradefilters",
-      [cn ? "zhCore_cn_items" : "zhCore_items"]: "lscache-tradeitems"
-    }
+    const STORE_TO_LS: Record<string, string> = state.poe2
+      ? {
+          [cn ? "zhCore2_cn_stats" : "zhCore2_stats"]: POE2_LS.stats,
+          [cn ? "zhCore2_cn_static" : "zhCore2_static"]: POE2_LS.static,
+          [cn ? "zhCore2_cn_filters" : "zhCore2_filters"]: POE2_LS.filters,
+          [cn ? "zhCore2_cn_items" : "zhCore2_items"]: POE2_LS.items
+        }
+      : {
+          [cn ? "zhCore_cn_stats" : "zhCore_stats"]: "lscache-tradestats",
+          [cn ? "zhCore_cn_static" : "zhCore_static"]: "lscache-tradedata",
+          [cn ? "zhCore_cn_filters" : "zhCore_filters"]: "lscache-tradefilters",
+          [cn ? "zhCore_cn_items" : "zhCore_items"]: "lscache-tradeitems"
+        }
 
     // Site interface strings (read by the MAIN-world zh-ui-strings script).
     const UI_STORE_KEY = cn ? "zhCore_cn_ui" : "zhCore_ui"

@@ -54,3 +54,15 @@ test("old Taiwan export goes back to Taiwan, and is refused on international", (
 test("server written in the export wins over the league guess", () => {
   assert.equal(resolveImportRealm("tw", "tw", ["Covens"]), "tw")
 })
+
+// 2026-12-02: a PoE2 folder imported on the PoE1 site said "imported" but went
+// into the PoE2 list (nothing visible). Now refused with the right game.
+test("PoE1 / PoE2 folders are only imported on their own game's site", async () => {
+  const { importGameMismatch } = await import("../lib/services/bookmark-realm.ts")
+  assert.equal(importGameMismatch("2", "2"), null)
+  assert.equal(importGameMismatch("1", "1"), null)
+  assert.equal(importGameMismatch(undefined, "1"), null) // very old exports = PoE1
+  assert.equal(importGameMismatch("2", "1"), "PoE2")
+  assert.equal(importGameMismatch("1", "2"), "PoE1")
+  assert.equal(importGameMismatch(undefined, "2"), "PoE1")
+})

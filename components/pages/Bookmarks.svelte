@@ -8,7 +8,7 @@
   import folderPlusIcon from "lucide-static/icons/folder-plus.svg?raw";
   import xIcon from "lucide-static/icons/x.svg?raw";
   import { languageStore, translate } from "../../lib/services/i18n";
-  import { bookmarksService, resolveImportRealm } from "../../lib/services/bookmarks";
+  import { bookmarksService, importGameMismatch, resolveImportRealm } from "../../lib/services/bookmarks";
   import { tradeLocationService } from "../../lib/services/trade-location";
   import { getTradeRealm } from "../../lib/config/trade-hosts";
   import { flashMessages } from "../../lib/services/flash";
@@ -230,6 +230,13 @@
       }
 
       const { folder, trades, children } = tree;
+      // PoE1 folder on the PoE2 site (or the reverse): refuse, it would land in
+      // the other game's list and look like nothing happened.
+      const otherGame = importGameMismatch(folder.version, currentVersion);
+      if (otherGame) {
+          flashMessages.alert(translate($languageStore, "bookmarks.importWrongGame", { game: otherGame }));
+          return;
+      }
       // Put the folder on the right server (see resolveImportRealm): older
       // exports carry no server and used to land on "intl" even when imported
       // on the Taiwan site.

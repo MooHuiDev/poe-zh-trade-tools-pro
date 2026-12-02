@@ -378,6 +378,37 @@ const buildText = (readFile, folder, label) => {
   return genText
 }
 const genText = buildText(readGameFile, 'traditional chinese', 'tw')
+// Affix names per mod DOMAIN (Mods: Name @98, Domain @94), for magic item names
+// ("Physician's Quicksilver Flask of the Sandpiper" -> 醫師的鷸之水銀藥劑). The
+// same English name can be translated differently per domain (flask
+// "Doctor's" ≠ gear "Doctor's"), so the generic twText map can't be used.
+// { "<domain>": { normEn(name): zh } } — only names with ONE Chinese per domain.
+// Only domains whose mods can name a MAGIC item listed on the trade site:
+// 1 gear, 2 flask, 5 map, 10 jewel, 13 abyss jewel, 21 cluster jewel,
+// 22 heist contract, 23 heist gear, 24 heist trinket, 34 tincture,
+// 35 charm, 38 graft, 39 chart (monster / chest / league-mechanic domains skipped).
+const AFFIX_DOMAINS = new Set([1, 2, 5, 10, 13, 21, 22, 23, 24, 34, 35, 38, 39])
+const buildAffixNames = (readFile, folder) => {
+  const E = readDatFile('data/mods.datc64', readFile('data/mods.datc64'))
+  const Z = readDatFile(`data/${folder}/mods.datc64`, readFile(`data/${folder}/mods.datc64`))
+  const en = readColumn({ offset: 98, type: { string: {} } }, E)
+  const zh = readColumn({ offset: 98, type: { string: {} } }, Z)
+  const dom = readColumn({ offset: 94, type: { integer: { unsigned: false, size: 4 } } }, E)
+  const seen = {}
+  en.forEach((e, i) => {
+    const z = (zh[i] || '').trim()
+    if (!e || !z || e === z || !/[\u4e00-\u9fff]/.test(z) || /[{}<>\[\]|\d]/.test(e + z)) return
+    const k = normEn(e); if (!k || !AFFIX_DOMAINS.has(dom[i])) return
+    ;((seen[dom[i]] ??= {})[k] ??= new Set()).add(z)
+  })
+  const out = {}
+  let n = 0
+  for (const [d, m] of Object.entries(seen)) for (const [k, set] of Object.entries(m)) if (set.size === 1) { (out[d] ??= {})[k] = [...set][0]; n++ }
+  log(`affix names by domain (${folder}):`, n)
+  return out
+}
+const genAffix = buildAffixNames(readGameFile, 'traditional chinese')
+const genAffixCn = cnSrc ? buildAffixNames(cnSrc.read, 'simplified chinese') : null
 // Simplified twin (cnText) — only with the 国服 client (--cn).
 const genTextCn = cnSrc ? buildText(cnSrc.read, 'simplified chinese', 'cn') : null
 // cnName: official 国服 names of every base item (bases, currency, fragments,
@@ -441,6 +472,8 @@ for (const L of ['tw', 'cn']) {
   // Hand-added texts (no game source, or the game splits a line differently
   // than the site) — applied last, like the other overrides.
   if (L === 'tw') result.twText = { ...genText, ...(overrides.twText || {}) }
+  if (L === 'tw') result.twAffix = genAffix
+  if (L === 'cn' && genAffixCn) result.cnAffix = genAffixCn
   // cnText: same thing in Simplified (国服 client). Without --cn the existing one
   // is kept as-is, so a run without the 国服 client never drops it.
   if (L === 'cn' && genTextCn) result.cnText = { ...genTextCn, ...(overrides.cnText || {}) }

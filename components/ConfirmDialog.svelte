@@ -9,7 +9,12 @@
     confirmLabel = translate($languageStore, "confirm.delete"),
     cancelLabel = translate($languageStore, "confirm.cancel"),
     onConfirm = () => {},
-    onCancel = () => {}
+    onCancel = () => {},
+    // Optional extra choice shown as the main (gold) button, e.g. "merge" next
+    // to a destructive "replace"; and an optional smaller note line.
+    secondaryLabel = "",
+    onSecondary = () => {},
+    note = ""
   }: {
     open?: boolean;
     title?: string;
@@ -18,6 +23,9 @@
     cancelLabel?: string;
     onConfirm?: () => void;
     onCancel?: () => void;
+    secondaryLabel?: string;
+    onSecondary?: () => void;
+    note?: string;
   } = $props()
 
   const handleBackdropClick = (event: MouseEvent) => {
@@ -48,11 +56,13 @@
 
       <div class="confirm-dialog__body">
         <p>{message}</p>
+        {#if note}<p class="confirm-dialog__note">{note}</p>{/if}
       </div>
 
       <div class="confirm-dialog__actions">
         <Button label={cancelLabel} theme="blue" onClick={onCancel} />
         <Button label={confirmLabel} theme="red" onClick={onConfirm} />
+        {#if secondaryLabel}<Button label={secondaryLabel} theme="gold" onClick={onSecondary} />{/if}
       </div>
     </div>
   </div>
@@ -101,6 +111,7 @@
   color: rgba(238, 238, 238, 0.82);
   font-size: calc(12px * var(--bt-text-scale, 1));
   line-height: 1.5;
+  white-space: pre-line;
 }
 
 .confirm-dialog__actions {
@@ -108,5 +119,11 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 0 16px 16px;
+}
+
+.confirm-dialog__body p.confirm-dialog__note {
+  margin-top: 8px;
+  font-size: calc(11px * var(--bt-text-scale, 1));
+  color: rgba(238, 238, 238, 0.62);
 }
 </style>

@@ -5,9 +5,10 @@ import {
   MERCENARY_SUPPORT_TW
 } from "~/lib/poe-zh-supplement/mercenary-names"
 import { UI_STRINGS } from "~/lib/poe-zh-core/ui-strings"
-import { tradeHosts } from "~/lib/config/trade-hosts"
+import { isNativeChineseTradeSite, tradeHosts } from "~/lib/config/trade-hosts"
 import { getTradeTranslationState } from "~/lib/services/trade-translation"
 import { toSimplified } from "~/lib/poe-zh-cn/convert"
+import { translateMagicName, type AffixNames } from "~/lib/poe-zh-supplement/magic-name"
 
 /**
  * Supplementary Traditional-Chinese pass.
@@ -27,13 +28,31 @@ export default defineContentScript({
 
   async main() {
     const state = await getTradeTranslationState()
+    // The Taiwan trade sites (PoE1 and PoE2) leave their own "History" tab in
+    // English. Fix just that label there; nothing else is touched on the
+    // Taiwan site.
+    if (isNativeChineseTradeSite()) {
+      const fixHistoryTab = () =>
+        document.querySelectorAll<HTMLElement>(".menu-history a > span").forEach((el) => {
+          if (el.textContent?.trim() === "History") el.textContent = "歷史"
+        })
+      fixHistoryTab()
+      new MutationObserver(fixHistoryTab).observe(document.body, { childList: true, subtree: true })
+      return
+    }
     if (!state.enabled) return
     const cn = state.language === "zh-cn"
-    const DICT = cn ? SUPPLEMENT_ZH_CN : SUPPLEMENT_ZH_TW
+    // POE2: names come only from the POE2 item map (Taiwan trade2 data); the
+    // bundled POE1 unique dictionary is never used there.
+    const poe2 = state.poe2
+    const DICT: Record<string, string> = poe2 ? {} : cn ? SUPPLEMENT_ZH_CN : SUPPLEMENT_ZH_TW
     const s = (value: string) => (cn ? toSimplified(value) : value)
-    const ITEM_MAP_KEY = cn ? "zhSuppItemMapCn" : "zhSuppItemMap"
-    const REVERSE_KEY = cn ? "zhCn_reverse" : "zhCore_reverse"
-    const MODMAP_KEY = cn ? "zhCore_cn_modmap" : "zhCore_modmap"
+    const ITEM_MAP_KEY = poe2 ? (cn ? "zhSuppItemMap2Cn" : "zhSuppItemMap2") : cn ? "zhSuppItemMapCn" : "zhSuppItemMap"
+    const REVERSE_KEY = poe2 ? (cn ? "zhCore2_cn_reverse" : "zhCore2_reverse") : cn ? "zhCn_reverse" : "zhCore_reverse"
+    const MODMAP_KEY = poe2 ? (cn ? "zhCore2_cn_modmap" : "zhCore2_modmap") : cn ? "zhCore_cn_modmap" : "zhCore_modmap"
+    // Magic item affix names (POE1 only; POE2 magic names stay English).
+    const AFFIX_KEY = poe2 ? "" : cn ? "zhMagicAffix_cn" : "zhMagicAffix_tw"
+    let magicAffix: AffixNames | undefined
 
     const SKIP_TAGS = new Set([
       "SCRIPT",
@@ -191,6 +210,36 @@ export default defineContentScript({
         if (name && hasChinese(name)) node.nodeValue = raw.replace(trimmed, `${s("貼模")} (${name})`)
         return
       }
+      // POE2 granted skill value ("賦予技能: Level 5 Malice"): the game's own
+      // format is ClientStrings ItemDisplayGrantedSkill "Level {1} {0}" ->
+      // "{1} 級 {0}", so "5 級 絕滅恨惡".
+      if (poe2 && node.parentElement?.closest?.('[data-field^="stat.skill."] .keyword')) {
+        const gs = trimmed.match(/^Level (\d+) (.+)$/)
+        const name = gs ? lookup(normalize(gs[2])) : undefined
+        if (gs && name && hasChinese(name)) node.nodeValue = raw.replace(trimmed, `${gs[1]} ${s("級")} ${name}`)
+        return
+      }
+      // Item with quality but no affixes: "Superior Bismuth Flask" -> 精良的 灰岩藥劑
+      // (ClientStrings QualityItem "Superior {0}" -> "精良的 {0}", same in the
+      // Taiwan, 騰訊服 and PoE2 clients). Checked before the magic-name rule, or
+      // "Superior" would be read as the gear prefix of the same name.
+      if (node.parentElement?.closest?.(".item-popup__header-line")) {
+        const sup = trimmed.match(/^Superior (.+)$/)
+        const base = sup ? lookup(normalize(sup[1])) : undefined
+        if (base && hasChinese(base)) {
+          node.nodeValue = raw.replace(trimmed, `${s("精良的")} ${base}`)
+          return
+        }
+      }
+      // Magic item header ("Physician's Quicksilver Flask of the Sandpiper") ->
+      // 前綴 + 後綴 + 底材 like the Taiwan market. Only a full match is used.
+      if (magicAffix && node.parentElement?.closest?.(".item-popup__header--magic .item-popup__header-line")) {
+        const magic = translateMagicName(trimmed, lookup, normalize, magicAffix)
+        if (magic) {
+          node.nodeValue = raw.replace(trimmed, magic)
+          return
+        }
+      }
       const zh = lookup(normalize(trimmed))
       if (!zh || zh === trimmed) return
       // Inside filter dropdown options, keep the English in parentheses so it
@@ -269,9 +318,11 @@ export default defineContentScript({
     // re-scan when it becomes available or updates.
     try {
       chrome.storage?.local?.get(
-        [ITEM_MAP_KEY, REVERSE_KEY, MODMAP_KEY],
+        [ITEM_MAP_KEY, REVERSE_KEY, MODMAP_KEY, ...(AFFIX_KEY ? [AFFIX_KEY] : [])],
         (result) => {
           const r = result as Record<string, unknown>
+          const affix = AFFIX_KEY ? (r?.[AFFIX_KEY] as AffixNames | undefined) : undefined
+          if (affix && typeof affix === "object" && Object.keys(affix).length) magicAffix = affix
           const map = r?.[ITEM_MAP_KEY] as Record<string, string> | undefined
           const modmap = r?.[MODMAP_KEY] as
             | Record<string, { us?: string; tw?: string }>
@@ -289,6 +340,13 @@ export default defineContentScript({
       )
       chrome.storage?.onChanged?.addListener((changes, area) => {
         if (area !== "local") return
+        if (AFFIX_KEY && changes[AFFIX_KEY]) {
+          const next = changes[AFFIX_KEY].newValue as AffixNames | undefined
+          if (next && typeof next === "object" && Object.keys(next).length) {
+            magicAffix = next
+            runFullPass()
+          }
+        }
         if (changes[MODMAP_KEY]) {
           const next = changes[MODMAP_KEY].newValue as
             | Record<string, { us?: string; tw?: string }>

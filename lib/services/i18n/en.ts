@@ -209,7 +209,7 @@ export const englishTranslations: Record<string, TranslationValue> = {
   "popup.shortcut.craftPoe1": "Craft of Exile PoE 1",
   "popup.shortcut.craftPoe2": "Craft of Exile PoE 2",
   "popup.shortcut.poedb": "PoEDB",
-  "popup.shortcut.poe2db": "PoE2Db",
+  "popup.shortcut.poe2db": "PoE2DB",
   "popup.shortcut.ninja": "poe.ninja",
   "settings.sidebarTitle": "Sidebar Position",
   "settings.sidebarDescription":
@@ -362,12 +362,21 @@ export const englishTranslations: Record<string, TranslationValue> = {
   "bookmarks.folderDeleted": "Folder deleted!",
   "bookmarks.exported": "Backup exported!",
   "bookmarks.restored": "Backup restored!",
+  "bookmarks.restoreDialogTitle": "Restore backup",
+  "bookmarks.restoreDialogMessage":
+    "How do you want to restore?\n• Merge: keep your current bookmarks and settings, and only add back bookmarks the backup has that are missing now.\n• Full restore: bookmarks and settings become exactly the backup; bookmarks added since are removed. A backup of your current data is downloaded first.",
+  "bookmarks.restoreMerge": "Merge",
+  "bookmarks.restoreReplace": "Full restore",
+  "bookmarks.restoreSyncNote": "Cross-device sync is on: the result will also sync to your other devices.",
+  "bookmarks.restoredMerge": "Backup merged!",
   "bookmarks.restoreFailed": "Failed to restore backup.",
   "bookmarks.pasteFolderData": "Please paste the folder data first.",
   "bookmarks.invalidFolderData":
     "Invalid folder data. Please check the string.",
   "bookmarks.importWrongRealm": ({ server }) =>
     `This folder was exported from the ${server} trade site. Please import it there — its searches don't work on this site.`,
+  "bookmarks.importWrongGame": ({ game }) =>
+    `This folder holds ${game} bookmarks. Please import it on the ${game} trade site.`,
   "bookmarks.importedFolder": ({ title }) => `Imported "${title}"!`,
   "bookmarks.toolbar.new": "New",
   "bookmarks.toolbar.newFolderTitle": "New Folder",

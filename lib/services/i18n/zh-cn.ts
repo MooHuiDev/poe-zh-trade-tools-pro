@@ -184,7 +184,7 @@ export const simplifiedChineseTranslations: Record<string, TranslationValue> = {
   "popup.shortcut.craftPoe1": "Craft of Exile PoE 1",
   "popup.shortcut.craftPoe2": "Craft of Exile PoE 2",
   "popup.shortcut.poedb": "PoEDB",
-  "popup.shortcut.poe2db": "PoE2Db",
+  "popup.shortcut.poe2db": "PoE2DB",
   "popup.shortcut.ninja": "poe.ninja",
   "settings.sidebarTitle": "侧边字段置",
   "settings.sidebarDescription":
@@ -333,11 +333,20 @@ export const simplifiedChineseTranslations: Record<string, TranslationValue> = {
   "bookmarks.folderDeleted": "文件夹已删除！",
   "bookmarks.exported": "备份已导出！",
   "bookmarks.restored": "备份已还原！",
+  "bookmarks.restoreDialogTitle": "还原备份",
+  "bookmarks.restoreDialogMessage":
+    "要怎么还原？\n・合并：保留当前的书签与设置，只把备份里现在没有的书签加回来。\n・完全还原：书签与设置都变成备份当时的样子，备份之后新增的书签会消失；还原前会先自动下载一份当前的备份。",
+  "bookmarks.restoreMerge": "合并",
+  "bookmarks.restoreReplace": "完全还原",
+  "bookmarks.restoreSyncNote": "你已开启跨设备同步，还原结果也会同步到其他设备。",
+  "bookmarks.restoredMerge": "已合并备份！",
   "bookmarks.restoreFailed": "还原备份失败。",
   "bookmarks.pasteFolderData": "请先粘贴文件夹数据。",
   "bookmarks.invalidFolderData": "文件夹数据无效，请检查字符串。",
   "bookmarks.importWrongRealm": ({ server }) =>
     `这个文件夹是从${server}市集导出的，请到${server}市集导入（两边的搜索网址不通用）。`,
+  "bookmarks.importWrongGame": ({ game }) =>
+    `这个文件夹是 ${game} 的书签，请到 ${game} 市集导入。`,
   "bookmarks.importedFolder": ({ title }) => `已导入「${title}」！`,
   "bookmarks.toolbar.new": "添加",
   "bookmarks.toolbar.newFolderTitle": "添加文件夹",

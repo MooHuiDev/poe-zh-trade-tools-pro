@@ -1,6 +1,7 @@
 import { NOTABLES_ZH_TW } from "~/lib/poe-zh-core/notables"
 import { GEM_TAGS_TW, PROPERTY_STRINGS_TW } from "~/lib/poe-zh-core/property-strings"
 import { GEM_TAGS_CN, PROPERTY_STRINGS_CN } from "~/lib/poe-zh-core/property-strings-cn"
+import { POE2_KEYS } from "~/lib/poe-zh-core/remote-poe2-data"
 import { toSimplified } from "~/lib/poe-zh-cn/convert"
 import { translateLine } from "~/lib/poe-zh-core/stat-translate"
 import { resolvePropertyText } from "~/lib/poe-zh-core/property-translate"
@@ -24,15 +25,22 @@ export default defineContentScript({
   async main() {
     const state = await getTradeTranslationState()
     if (!state.enabled) return
-    const modmapKey =
-      state.language === "zh-cn" ? "zhCore_cn_modmap" : "zhCore_modmap"
-    const statTplKey =
-      state.language === "zh-cn" ? "zhStatTpl_cn" : "zhStatTpl_tw"
+    const cnLang = state.language === "zh-cn"
+    // POE2: the Taiwan trade2 mod map + POE2 game-client dictionaries
+    // (data/poe2-data.json). The POE1 dictionaries are never used on POE2 —
+    // the same English can have a different official Chinese there.
+    const L2 = cnLang ? "cn" : "tw"
+    const modmapKey = state.poe2
+      ? cnLang ? "zhCore2_cn_modmap" : "zhCore2_modmap"
+      : cnLang ? "zhCore_cn_modmap" : "zhCore_modmap"
+    const statTplKey = state.poe2 ? POE2_KEYS.tpl[L2] : cnLang ? "zhStatTpl_cn" : "zhStatTpl_tw"
     // Other game texts (affix names, descriptions, names …). Simplified comes
     // from the 国服 client (cnText); empty until that data is available.
-    const statTextKey = state.language === "zh-cn" ? "zhStatText_cn" : "zhStatText_tw"
-    const statTplIdxKey =
-      state.language === "zh-cn" ? "zhStatTplIdx_cn" : "zhStatTplIdx_tw"
+    const statTextKey = state.poe2 ? POE2_KEYS.text[L2] : cnLang ? "zhStatText_cn" : "zhStatText_tw"
+    const statTplIdxKey = state.poe2 ? POE2_KEYS.tplIdx[L2] : cnLang ? "zhStatTplIdx_cn" : "zhStatTplIdx_tw"
+    // POE2 property labels / gem tags come from storage (no bundled table).
+    const propsKey = state.poe2 ? POE2_KEYS.props[L2] : ""
+    const tagsKey = state.poe2 ? POE2_KEYS.tags[L2] : ""
 
     const hasChinese = (value: string) => /[一-鿿]/.test(value)
     // A signed number, used both to read rendered values and to fill templates.
@@ -216,6 +224,7 @@ export default defineContentScript({
     // descriptions (not in the trade stats API), so use the bundled dictionary.
     const NOTABLE_SPAN = 'span[style*="colour-augmented"]'
     const translateNotable = (span: HTMLElement) => {
+      if (state.poe2) return // POE1 cluster-jewel notables only
       if (span.dataset.zhDone === "1") return
       const name = span.textContent?.trim()
       if (!name) return
@@ -249,10 +258,12 @@ export default defineContentScript({
     const PROPS: Record<string, string> = {}
     const TAGS: Record<string, string> = {}
     const toLang = (zh: string) => (state.language === "zh-cn" ? toSimplified(zh) : zh)
-    for (const [en, zh] of Object.entries(PROPERTY_STRINGS_TW)) PROPS[en] = toLang(zh)
-    for (const [en, zh] of Object.entries(GEM_TAGS_TW)) TAGS[en] = toLang(zh)
+    if (!state.poe2) {
+      for (const [en, zh] of Object.entries(PROPERTY_STRINGS_TW)) PROPS[en] = toLang(zh)
+      for (const [en, zh] of Object.entries(GEM_TAGS_TW)) TAGS[en] = toLang(zh)
+    }
     // 简中: the 国服 client's own wording wins; 繁->简 above only fills gaps.
-    if (state.language === "zh-cn") {
+    if (state.language === "zh-cn" && !state.poe2) {
       Object.assign(PROPS, PROPERTY_STRINGS_CN)
       Object.assign(TAGS, GEM_TAGS_CN)
     }
@@ -394,8 +405,17 @@ export default defineContentScript({
     }
 
     try {
-      chrome.storage.local.get([modmapKey, statTplKey, statTplIdxKey, ...(statTextKey ? [statTextKey] : [])], (data) => {
+      const applyDict = (target: Record<string, string>, v: unknown) => {
+        if (!v || typeof v !== "object") return
+        Object.assign(target, v as Record<string, string>)
+        runFullPass()
+      }
+      chrome.storage.local.get([modmapKey, statTplKey, statTplIdxKey, ...(statTextKey ? [statTextKey] : []), ...(propsKey ? [propsKey, tagsKey] : [])], (data) => {
         const d = data as Record<string, unknown>
+        if (propsKey) {
+          applyDict(PROPS, d?.[propsKey])
+          applyDict(TAGS, d?.[tagsKey])
+        }
         applyStatTplIdx(d?.[statTplIdxKey])
         if (statTextKey) applyStatText(d?.[statTextKey])
         applyStatTpl(d?.[statTplKey])
@@ -403,6 +423,8 @@ export default defineContentScript({
       })
       chrome.storage.onChanged?.addListener((changes, area) => {
         if (area !== "local") return
+        if (propsKey && changes[propsKey]) applyDict(PROPS, changes[propsKey].newValue)
+        if (tagsKey && changes[tagsKey]) applyDict(TAGS, changes[tagsKey].newValue)
         if (changes[statTplIdxKey]) applyStatTplIdx(changes[statTplIdxKey].newValue)
         if (statTextKey && changes[statTextKey]) applyStatText(changes[statTextKey].newValue)
         if (changes[statTplKey]) applyStatTpl(changes[statTplKey].newValue)

@@ -184,7 +184,7 @@ export const traditionalChineseTranslations: Record<string, TranslationValue> = 
   "popup.shortcut.craftPoe1": "Craft of Exile PoE 1",
   "popup.shortcut.craftPoe2": "Craft of Exile PoE 2",
   "popup.shortcut.poedb": "PoEDB",
-  "popup.shortcut.poe2db": "PoE2Db",
+  "popup.shortcut.poe2db": "PoE2DB",
   "popup.shortcut.ninja": "poe.ninja",
   "settings.sidebarTitle": "側邊欄位置",
   "settings.sidebarDescription":
@@ -333,11 +333,20 @@ export const traditionalChineseTranslations: Record<string, TranslationValue> = 
   "bookmarks.folderDeleted": "資料夾已刪除！",
   "bookmarks.exported": "備份已匯出！",
   "bookmarks.restored": "備份已還原！",
+  "bookmarks.restoreDialogTitle": "還原備份",
+  "bookmarks.restoreDialogMessage":
+    "要怎麼還原？\n・合併：保留目前的書籤與設定，只把備份裡現在沒有的書籤加回來。\n・完全還原：書籤與設定都變成備份當時的樣子，備份之後新增的書籤會消失；還原前會先自動下載一份目前的備份。",
+  "bookmarks.restoreMerge": "合併",
+  "bookmarks.restoreReplace": "完全還原",
+  "bookmarks.restoreSyncNote": "你已開啟跨裝置同步，還原結果也會同步到其他裝置。",
+  "bookmarks.restoredMerge": "已合併備份！",
   "bookmarks.restoreFailed": "還原備份失敗。",
   "bookmarks.pasteFolderData": "請先貼上資料夾資料。",
   "bookmarks.invalidFolderData": "資料夾資料無效，請檢查字串。",
   "bookmarks.importWrongRealm": ({ server }) =>
     `這個資料夾是從${server}市集匯出的，請到${server}市集匯入（兩邊的搜尋網址不通用）。`,
+  "bookmarks.importWrongGame": ({ game }) =>
+    `這個資料夾是 ${game} 的書籤，請到 ${game} 市集匯入。`,
   "bookmarks.importedFolder": ({ title }) => `已匯入「${title}」！`,
   "bookmarks.toolbar.new": "新增",
   "bookmarks.toolbar.newFolderTitle": "新增資料夾",

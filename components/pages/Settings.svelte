@@ -2,7 +2,8 @@
   import { languageStore, translate, type AppLanguage } from "../../lib/services/i18n";
   import { bookmarksService } from "../../lib/services/bookmarks";
   import { bookmarkSyncService } from "../../lib/services/bookmarks-sync";
-  import { extensionBackupService } from "../../lib/services/extension-backup";
+  import { extensionBackupService, type RestoreMode } from "../../lib/services/extension-backup";
+  import ConfirmDialog from "../ConfirmDialog.svelte";
   import {
     coeButtonSetting,
     coeDesecratedModsSetting,
@@ -15,7 +16,7 @@
   import { itemResultsService } from "../../lib/services/item-results";
   import { DEFAULT_SIDEBAR_WIDTH, settings, type BookmarkLayout, type BookmarkTradeActionId, type QuickFiltersPlacement, type SidebarSide, type TextSizePreference } from "../../lib/services/settings";
   import { tradeLocationService } from "../../lib/services/trade-location";
-  import { isNativeChineseTradeSite, isPoe2TradeSite } from "../../lib/config/trade-hosts";
+  import { isNativeChineseTradeSite } from "../../lib/config/trade-hosts";
   import type { BookmarksTradeStruct } from "../../lib/types/bookmarks";
   import Button from "../Button.svelte";
   import SvgIcon from "../SvgIcon.svelte";
@@ -51,7 +52,6 @@
   const isNativeCn = isNativeChineseTradeSite();
   // POE2 trade uses different data; our localization is POE1-only, so the
   // "translate the market" toggle is hidden there.
-  const isPoe2 = isPoe2TradeSite();
 
   type SettingsTab = "interface" | "sidebar" | "results" | "bookmarks";
   let activeTab = $state<SettingsTab>("interface");
@@ -353,25 +353,39 @@
     flashMessages.success(translate($languageStore, "bookmarks.exported"));
   }
 
+  // Restore asks first: merge (keep current, add back what's missing) or full
+  // restore (become the backup; the current data is downloaded first).
+  let pendingRestore = $state<string | null>(null);
+
   function restoreBookmarksBackup(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = async (loadEvent) => {
-      const dataString = loadEvent.target?.result as string;
-      const success = await extensionBackupService.restoreFromDataString(dataString);
-      if (success) {
-        await settings.load();
-        experimentalSettings.useVersion(tradeLocationService.current.version);
-        flashMessages.success(translate($languageStore, "bookmarks.restored"));
-      } else {
-        flashMessages.alert(translate($languageStore, "bookmarks.restoreFailed"));
-      }
+    reader.onload = (loadEvent) => {
+      pendingRestore = (loadEvent.target?.result as string) || null;
       input.value = "";
     };
     reader.readAsText(file);
+  }
+
+  async function runRestore(mode: RestoreMode) {
+    const dataString = pendingRestore;
+    pendingRestore = null;
+    if (!dataString) return;
+    // safety copy before overwriting everything
+    if (mode === "replace") await exportBookmarksBackup();
+    const success = await extensionBackupService.restoreFromDataString(dataString, mode);
+    if (success) {
+      await settings.load();
+      experimentalSettings.useVersion(tradeLocationService.current.version);
+      flashMessages.success(
+        translate($languageStore, mode === "merge" ? "bookmarks.restoredMerge" : "bookmarks.restored")
+      );
+    } else {
+      flashMessages.alert(translate($languageStore, "bookmarks.restoreFailed"));
+    }
   }
 
   function toggleSwitchLabel(value: boolean) {
@@ -523,7 +537,7 @@
       </div>
       </section>
 
-      {#if ($settings.language === "zh-tw" || $settings.language === "zh-cn") && !isNativeCn && !isPoe2}
+      {#if ($settings.language === "zh-tw" || $settings.language === "zh-cn") && !isNativeCn}
       <section class="settings-section settings-section--wide">
         <div class="section-heading">
           <h3 class="section-title">{translate($languageStore, "settings.tradeTranslationTitle")}</h3>
@@ -1021,6 +1035,18 @@
     {/if}
   </div>
 </div>
+
+<ConfirmDialog
+  open={pendingRestore !== null}
+  title={translate($languageStore, "bookmarks.restoreDialogTitle")}
+  message={translate($languageStore, "bookmarks.restoreDialogMessage")}
+  note={$bookmarkSyncService.enabled ? translate($languageStore, "bookmarks.restoreSyncNote") : ""}
+  confirmLabel={translate($languageStore, "bookmarks.restoreReplace")}
+  secondaryLabel={translate($languageStore, "bookmarks.restoreMerge")}
+  onConfirm={() => runRestore("replace")}
+  onSecondary={() => runRestore("merge")}
+  onCancel={() => (pendingRestore = null)}
+/>
 
 <style>
 .settings-page {

@@ -25,6 +25,8 @@ const APP_SETTINGS_KEY = "app-settings"
 export interface TradeTranslationState {
   language: string
   enabled: boolean
+  /** On the POE2 trade site (/trade2): use the zhCore2_* data, never POE1's. */
+  poe2: boolean
 }
 
 const readAppSettings = async (): Promise<Record<string, unknown>> => {
@@ -46,14 +48,13 @@ export const getTradeTranslationState =
   async (): Promise<TradeTranslationState> => {
     const settings = await readAppSettings()
     const language = String(settings.language ?? "en")
-    // Never inject on the Garena Taiwan site (already Chinese) or on POE2 (our
-    // localization data is POE1-only), regardless of the user's settings.
+    // Never inject on the Garena Taiwan site (already Chinese). POE2 (4.2.0+)
+    // has its own data set (Taiwan trade2 site) — scripts pick it via `poe2`.
     const enabled =
       !isNativeChineseTradeSite() &&
-      !isPoe2TradeSite() &&
       TRADE_TRANSLATION_LANGS.has(language) &&
       settings.translateTradeSite === true
-    return { language, enabled }
+    return { language, enabled, poe2: isPoe2TradeSite() }
   }
 
 export const isTradeTranslationEnabled = async (): Promise<boolean> =>

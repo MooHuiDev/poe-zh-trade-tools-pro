@@ -213,3 +213,9 @@ test("data: temple rooms on Chronicles of Atzoatl (tier filled at runtime)", () 
   assert.equal(translateLine(data.tw, data.twIdx, data.twText, "Tombs"), "神殿陵寢")
   assert.equal(translateLine(data.cn, data.cnIdx, data.cnText, "Armoury (Tier 2)"), "装备库 (等阶:2)")
 })
+
+
+test("a label line ending in a colon keeps it (multi-line rune: 法杖或長杖：)", () => {
+  assert.equal(translateLine({}, {}, { wandorstaff: "法杖或長杖" }, "Wand or Staff:"), "法杖或長杖：")
+  assert.equal(translateLine({}, {}, { wandorstaff: "法杖或長杖" }, "Wand or Staff"), "法杖或長杖")
+})

@@ -660,3 +660,9 @@ body.bt-dev-result-actions-visible .row > .left > button.bt-open-poedb {
 .mutate-type-最後通牒,.mutate-type-最后通牒,.mutate-type-Ultimatum{background-color:rgb(210,0,0)!important}
 .mutate-type-熔火冥獄,.mutate-type-熔火冥狱,.mutate-type-Crucible{background-color:rgb(255,115,57)!important}
 .mutate-type-偽屬性,.mutate-type-伪属性,.mutate-type-Pseudo{background-color:rgb(35,36,32)!important}
+/* PoE2 groups (colours from the international trade2 site's own CSS:
+   augment #444243, desecrated #8e9e52, sanctum #887040, skill #6f2f9b). */
+.mutate-type-增幅,.mutate-type-Augment{background-color:#444243!important}
+.mutate-type-褻瀆,.mutate-type-亵渎,.mutate-type-Desecrated{background-color:#8e9e52!important}
+.mutate-type-聖域,.mutate-type-圣域,.mutate-type-Sanctum{background-color:#887040!important}
+.mutate-type-技能,.mutate-type-Skill{background-color:#6f2f9b!important}

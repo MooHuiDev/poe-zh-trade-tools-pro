@@ -23,6 +23,7 @@ import About from "./pages/About.svelte";
   import { storageService } from "../lib/services/storage";
   import { tradeLocationService } from "../lib/services/trade-location";
   import { hasValidExtensionContext } from "../lib/utilities/extension-context";
+  import { isPoe2TradeSite } from "../lib/config/trade-hosts";
   import type { BookmarksFolderStruct, BookmarksTradeStruct } from "../lib/types/bookmarks";
   import { onDestroy, onMount, tick } from "svelte";
   
@@ -31,7 +32,12 @@ import About from "./pages/About.svelte";
   const ONBOARDING_SEEN_KEY = "layout-onboarding-seen";
   const ONBOARDING_FOLDER_ID_KEY = "layout-onboarding-folder-id";
   const VERSION_NOTICE_SEEN_KEY = "layout-version-notice-seen";
-  const DATA_VERSION_NOTICE_SEEN_KEY = "layout-data-version-seen";
+  // PoE1 and PoE2 localization data update separately, so each game's trade
+  // site only announces its own data version (seen state kept per game).
+  const DATA_VERSION_NOTICE_SEEN_KEY = isPoe2TradeSite()
+    ? "layout-data-version-seen-poe2"
+    : "layout-data-version-seen";
+  const DATA_VERSION_KEY = isPoe2TradeSite() ? "zhDataVersion2" : "zhDataVersion";
 
   let currentPage: 'bookmarks' | 'bulk' | 'history' | 'about' | 'settings' = $state('bookmarks');
   let currentTradeVersion: "1" | "2" = $state(tradeLocationService.current.version);
@@ -213,9 +219,9 @@ import About from "./pages/About.svelte";
     // dictionaries' version. When it changes, show a one-time toast so users know
     // the Chinese data was refreshed (no toast on first run — just record it).
     if (hasValidExtensionContext()) {
-      chrome.storage?.local?.get(["zhDataVersion", "zhDataVersionNote"], (r) => {
-        const data = r as { zhDataVersion?: string; zhDataVersionNote?: string };
-        const dv = data?.zhDataVersion;
+      chrome.storage?.local?.get([DATA_VERSION_KEY, "zhDataVersionNote"], (r) => {
+        const data = r as Record<string, string | undefined>;
+        const dv = data?.[DATA_VERSION_KEY];
         if (!dv) return;
         const seen = storageService.getLocalValue(DATA_VERSION_NOTICE_SEEN_KEY);
         if (seen && seen !== dv) {
@@ -223,7 +229,8 @@ import About from "./pages/About.svelte";
           // user dismisses it; "seen" is only recorded on dismiss. The message is
           // built reactively in the template so it follows the current language.
           dataNoticeVersion = dv;
-          dataNoticeNote = data?.zhDataVersionNote || "";
+          // the note belongs to the PoE1 data (unique-names.json versionNote)
+          dataNoticeNote = isPoe2TradeSite() ? "" : data?.zhDataVersionNote || "";
           showDataNotice = true;
         } else if (!seen) {
           storageService.setLocalValue(DATA_VERSION_NOTICE_SEEN_KEY, dv);

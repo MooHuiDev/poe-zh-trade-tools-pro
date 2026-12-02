@@ -1,5 +1,6 @@
 import { tradeHosts } from "~/lib/config/trade-hosts"
 import { augmentFilteredOptions } from "~/lib/poe-zh-core/filter-search-augment"
+import { POE2_LS } from "~/lib/poe-zh-core/poe2-keys"
 
 /**
  * Chinese display + search for the trade site's "knownItem" filter dropdowns
@@ -30,7 +31,7 @@ import { augmentFilteredOptions } from "~/lib/poe-zh-core/filter-search-augment"
  *
  * SELF-GATING
  *   The English→Chinese map is built from the injected bilingual
- *   `lscache-tradeitems`. With no translated data (native pathofexile.tw, POE2,
+ *   `lscache-tradeitems` (POE2: `pztt2-tradeitems`). With no translated data (native pathofexile.tw,
  *   or translation off) the map is empty and nothing is wrapped.
  */
 export default defineContentScript({
@@ -49,7 +50,9 @@ export default defineContentScript({
     const buildNameMap = () => {
       let ti: unknown
       try {
-        ti = JSON.parse(localStorage.getItem("lscache-tradeitems") || "[]")
+        // POE2 pages read the POE2 item list (own key, same origin as POE1).
+        const itemsKey = location.pathname.startsWith("/trade2") ? POE2_LS.items : "lscache-tradeitems"
+        ti = JSON.parse(localStorage.getItem(itemsKey) || "[]")
       } catch {
         return
       }

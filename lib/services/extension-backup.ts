@@ -2,6 +2,10 @@ import { ext } from "../utilities/ext-api"
 import { hasValidExtensionContext, isExtensionContextInvalidatedError } from "../utilities/extension-context";
 import { bookmarksService } from "./bookmarks";
 import { LS_PREFIX, LEGACY_LS_PREFIX } from "../config/namespace";
+import { mergeBackupStorage } from "./backup-merge";
+
+/** "merge": keep current data, add back what's missing; "replace": become the backup. */
+export type RestoreMode = "merge" | "replace";
 
 const BACKUP_SCHEMA = 1;
 const APP_NAME = "Poe Zh Trade Tools Pro";
@@ -119,6 +123,15 @@ const writeManagedLocalStorage = (values: Record<string, string>) => {
   });
 };
 
+const addMissingManagedLocalStorage = (values: Record<string, string>) => {
+  if (typeof window === "undefined") return;
+  for (const [key, value] of Object.entries(values)) {
+    if (isManagedLocalStorageKey(key) && window.localStorage.getItem(key) === null) {
+      window.localStorage.setItem(key, value);
+    }
+  }
+};
+
 const parseBackup = (dataString: string): ExtensionBackup | null => {
   try {
     const parsed = JSON.parse(dataString) as Partial<ExtensionBackup>;
@@ -158,10 +171,45 @@ export const extensionBackupService = {
     return JSON.stringify(backup, null, 2);
   },
 
-  async restoreFromDataString(dataString: string) {
+  /** True when the text is a full-extension backup (vs. the old bookmarks-only text). */
+  isFullBackup(dataString: string) {
+    return parseBackup(dataString) !== null;
+  },
+
+  async restoreFromDataString(dataString: string, mode: RestoreMode = "replace") {
     const parsed = parseBackup(dataString);
     if (!parsed) {
+      // Old bookmarks-only text backups: folders are always ADDED (they carry
+      // no ids to match); "replace" clears the current bookmarks first.
+      if (mode === "replace") {
+        const cleared = await writeStorage(
+          Object.fromEntries(
+            Object.entries(await readAllStorage()).filter(
+              ([key]) => isManagedStorageKey(key) && !/^bookmark-/.test(key)
+            )
+          ) as Record<string, StoragePayload>
+        );
+        if (!cleared) return false;
+      }
       return bookmarksService.restoreFromDataString(dataString);
+    }
+
+    if (mode === "merge") {
+      if (!hasValidExtensionContext() || !ext.storage?.local) return false;
+      try {
+        const current = (await ext.storage.local.get(null)) as Record<string, StoragePayload>;
+        const { writes } = mergeBackupStorage(current, parsed.data.storage || {});
+        await ext.storage.local.set(writes);
+      } catch (error) {
+        if (!isExtensionContextInvalidatedError(error)) {
+          console.warn("[Poe Zh Trade Tools Pro] Backup merge failed", error);
+        }
+        return false;
+      }
+      // page preferences: only fill in the ones this site doesn't have yet
+      addMissingManagedLocalStorage(parsed.data.localStorage || {});
+      await bookmarksService.refresh();
+      return true;
     }
 
     const restored = await writeStorage(parsed.data.storage || {});

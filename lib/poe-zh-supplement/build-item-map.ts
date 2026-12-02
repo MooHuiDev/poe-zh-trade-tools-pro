@@ -380,6 +380,19 @@ export const buildAndStoreZhItemMap = async (force = false): Promise<void> => {
     payload.zhCore_cn_items = cnItems
     payload.zhCn_reverse = cnReverse
     payload.zhDataVersion = remoteDict?.version || BUNDLED_DATA_VERSION
+    // POE2's version (zhDataVersion2) comes from data/poe2-data.json only
+    // (trade-data refreshTradeData2), one source of truth.
+    // "Report a problem" links that can change without a release (e.g. the
+    // PoE2 Bahamut thread, posted only after the store release). https only.
+    {
+      const fb = (remoteDict as { feedback?: Record<string, unknown> })?.feedback
+      const links: Record<string, string> = {}
+      for (const k of ["bahamut", "bahamutPoe2"]) {
+        const v = fb?.[k]
+        if (typeof v === "string" && /^https:\/\/[^\s"'<>]+$/.test(v)) links[k] = v
+      }
+      payload.zhFeedbackLinks = links
+    }
     // Optional short note shown alongside the "localization data updated" toast.
     payload.zhDataVersionNote =
       (remoteDict as { versionNote?: string })?.versionNote || ""
@@ -412,7 +425,10 @@ export const buildAndStoreZhItemMap = async (force = false): Promise<void> => {
           // Other game texts (affix names, descriptions, names …). cnText (国服
           // client) exists from data generated with --cn; older data lacks it.
           zhStatText_tw: st?.twText || {},
-          zhStatText_cn: st?.cnText || {}
+          zhStatText_cn: st?.cnText || {},
+          // Magic item affix names (prefix / suffix) per mod domain.
+          zhMagicAffix_tw: st?.twAffix || {},
+          zhMagicAffix_cn: st?.cnAffix || {}
         })
         console.log(
           `[zh-supp] stat templates stored: tw ${Object.keys(twTpl).length}, ` +

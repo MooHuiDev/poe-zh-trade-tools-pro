@@ -90,7 +90,9 @@ export const translateLine = (
     fillTemplate(statTpl, statTplIdx, rendered) ??
     fillTemplate(texts, {}, rendered) ??
     fillTemplateRanges([statTpl, statTplIdx, texts], rendered)
-  if (direct) return direct
+  // A label line ending in a colon ("Wand or Staff:" heading a multi-line
+  // rune effect) keeps it; the stored label has none (法杖或長杖 -> 法杖或長杖：).
+  if (direct) return /:\s*$/.test(rendered) && !/[:：]\s*$/.test(direct) ? `${direct}：` : direct
   // "<Item slot>: <effect>" (essences / fossils / catalysts …):
   // "Quiver: (10-19)% increased Damage with Bow Skills"
   const m = rendered.match(/^([A-Z][A-Za-z ]{1,30}): (.+)$/)

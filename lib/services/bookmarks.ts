@@ -60,7 +60,7 @@ interface ExportedFolderStruct {
   subs?: ExportedFolderStruct[]
 }
 
-export { resolveImportRealm } from "./bookmark-realm"
+export { importGameMismatch, resolveImportRealm } from "./bookmark-realm"
 
 export class BookmarksService {
   private foldersStore = writable<BookmarksFolderStruct[]>([])

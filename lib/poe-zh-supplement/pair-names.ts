@@ -388,3 +388,60 @@ export function buildTwNameMap(input: PairInput) {
     stats: { matchedSubsets, derivedBases, discPaired }
   }
 }
+
+// ─── POE2 (/trade2) ───────────────────────────────────────────────────────
+// Used by trade-data.ts (refreshTradeData2). Tested in tests/poe2-items.test.mjs.
+// Bilingual "中文 (English)" item list: the English type / name stay intact (the
+// site sends them to the API); only the display / search `text` changes.
+/**
+ * `gameNames` (a-z0-9 English -> Chinese, from the game client) wins over the
+ * site pairing, which only works for categories with equal entry counts.
+ */
+export const buildBilingualItems = (
+  us: TradeCategory[],
+  tw: TradeCategory[],
+  gameNames: Record<string, string> = {}
+) => {
+  const { map: baseMap, derivedUnique } = buildTwNameMap({
+    usCategories: us,
+    twCategories: tw,
+    TW_DICT: {},
+    GEM_TW: {},
+    beastTw: {},
+    BASE_NAMES_TW: {},
+    SCRYING_MAP_NAMES_TW: {},
+    SCRYING_ORB_BASE_TW: ""
+  })
+  // Unique names come back separately (derivedUnique); one map for both.
+  const map: Record<string, string> = { ...baseMap, ...derivedUnique, ...gameNames }
+  const reverse: Record<string, string> = {}
+  const items = us.map((cat) => ({
+    ...cat,
+    entries: (cat.entries ?? []).map((e) => {
+      const en = (e.text || "").trim()
+      if (!en) {
+        if (e.name) return e
+        const baseEn = (e.type || "").trim()
+        const zh = baseEn && !hasChinese(baseEn) ? map[normalize(baseEn)] : undefined
+        if (!zh) return e
+        if (!(zh in reverse)) reverse[zh] = baseEn
+        return { ...e, text: `${zh} (${baseEn})` }
+      }
+      if (hasChinese(en)) return e
+      let zh: string | undefined
+      if (e.name) {
+        const zhName = map[normalize(e.name)]
+        const zhType = e.type ? map[normalize(e.type)] : undefined
+        if (zhName) {
+          zh = zhType ? `${zhName} ${zhType}` : zhName
+          if (!(zhName in reverse)) reverse[zhName] = e.name
+        }
+      } else {
+        zh = map[normalize(en)] || (e.type ? map[normalize(e.type)] : undefined)
+      }
+      if (zh && !(zh in reverse)) reverse[zh] = en
+      return zh ? { ...e, text: `${zh} (${en})` } : e
+    })
+  }))
+  return { items, map, reverse }
+}

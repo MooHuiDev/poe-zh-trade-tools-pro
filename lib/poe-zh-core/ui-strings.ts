@@ -16,6 +16,9 @@ export const UI_STRINGS: Record<string, string> = {
   "Show Filters": "顯示篩選",
   "Hide Filters": "隱藏篩選",
   "Live Search": "即時搜尋",
+  // POE2 trade header tab (POE1's is translated by the site itself as 歷史;
+  // the POE2 page leaves it in English).
+  "History": "歷史",
 
   // Filter groups / stat filter controls
   "Filters": "篩選器",

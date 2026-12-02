@@ -12,13 +12,15 @@
 // Items are intentionally NOT handled here (an item's `type` is the search value
 // sent to the international API, so it must stay English).
 
-import { convertDeep } from "~/lib/poe-zh-cn/convert"
+import { convertDeep, toSimplified } from "~/lib/poe-zh-cn/convert"
 import {
   parseSiteTranslations,
   TW_SITE_TRANSLATE_URL,
   UI_STRING_OVERRIDES
 } from "~/lib/poe-zh-core/site-ui-strings"
 import { loadRemoteStatTemplates } from "~/lib/poe-zh-core/remote-stat-templates"
+import { buildBilingualItems, type TradeCategory } from "~/lib/poe-zh-supplement/pair-names"
+import { loadRemotePoe2Data, poe2StoragePayload } from "~/lib/poe-zh-core/remote-poe2-data"
 
 const TW_API = "https://pathofexile.tw/api/trade/data/"
 const US_API = "https://www.pathofexile.com/api/trade/data/"
@@ -260,10 +262,31 @@ const preferOfficialCnStatic = (
 // `statTpl` (optional) is the complete game-file dictionary; it fills the
 // Chinese text for stats the Taiwan API lacks so the Stat Filter is fully
 // translated, matching the results-page translation.
+/**
+ * POE2 extras for stats the Taiwan list lacks (e.g. the Taiwan trade2 list has
+ * far fewer fractured / crafted entries than the international one):
+ *  - crossGroup: borrow the Chinese of the same stat from another group
+ *    ("fractured.stat_X|N" -> "explicit.stat_X|N"; same stat, same text)
+ *  - passives + allocFmt: "Allocates <passive>" -> 配置<中文> (allocFmt "配置#")
+ *    and bare passive / keystone names ("Bulwark")
+ */
+export type StatExtras = {
+  crossGroup?: boolean
+  passives?: Record<string, string>
+  allocFmt?: string
+  /** other game texts, keyed like the templates */
+  texts?: Record<string, string>
+  /** property labels by English ("Bonded" -> 命定:) */
+  labels?: Record<string, string>
+}
+
+const passiveKey = (v: string) => v.toLowerCase().replace(/[^a-z]/g, "")
+
 const buildStats = (
   twStats: StatGroup[],
   usStats: StatGroup[] | null,
-  statTpl?: StatTpl
+  statTpl?: StatTpl,
+  extras?: StatExtras
 ) => {
   // Fall back to pure-TW only if we have no international data at all.
   if (!usStats) return twStats
@@ -272,13 +295,27 @@ const buildStats = (
   const twById: Record<string, StatEntry> = {}
   const twLabelById: Record<string, string> = {}
   const twGroupLabelByGroupId: Record<string, string> = {}
+  // Same stat in any group, keyed without the group prefix ("stat_X|N").
+  const twBySuffix: Record<string, StatEntry> = {}
   for (const group of twStats) {
     if (group.id && group.label) twGroupLabelByGroupId[group.id] = group.label
     for (const entry of group.entries ?? [])
       if (entry.id) {
         twById[entry.id] = entry
         if (group.label) twLabelById[entry.id] = group.label
+        const suffix = entry.id.slice(entry.id.indexOf(".") + 1)
+        if (extras?.crossGroup && entry.text && !(suffix in twBySuffix)) twBySuffix[suffix] = entry
       }
+  }
+  const fromExtras = (text: string): string | undefined => {
+    const p = extras?.passives
+    if (!p) return undefined
+    const a = text.match(/^Allocates (.+)$/)
+    if (a && extras?.allocFmt) {
+      const zh = p[passiveKey(a[1])]
+      return zh ? extras.allocFmt.replace("#", zh) : undefined
+    }
+    return /^[A-Z][A-Za-z' -]+$/.test(text) ? p[passiveKey(text)] : undefined
   }
 
   // Map over the INTERNATIONAL stats (the complete, authoritative list) so that
@@ -289,16 +326,23 @@ const buildStats = (
     ...group,
     label: (group.id && twGroupLabelByGroupId[group.id]) || group.label,
     entries: (group.entries ?? []).map((entry) => {
-      const tw = entry.id ? twById[entry.id] : undefined
+      const tw = entry.id
+        ? twById[entry.id] ??
+          (extras?.crossGroup ? twBySuffix[entry.id.slice(entry.id.indexOf(".") + 1)] : undefined)
+        : undefined
       // Prefer the Taiwan API text; if it lacks this stat, fall back to the
       // complete game-file template dictionary (keyed by normalized English).
       // The dictionary is keyed PER LINE, and many stats are multi-line (e.g.
       // "Map contains Drox's Citadel\nItem Quantity increases..."), so translate
       // line by line and keep each line bilingual "中文 (English)" for search.
       let text = entry.text
-      if (tw?.text) {
+      // POE2: a Taiwan entry still in English ("Bulwark") counts as missing,
+      // so the game-file fallbacks below can translate it.
+      if (tw?.text && (!extras || /[一-鿿]/.test(tw.text))) {
         const zh = resolveKw(tw.text)
         text = zh !== entry.text ? `${zh} (${entry.text})` : entry.text
+      } else if (entry.text && fromExtras(entry.text)) {
+        text = `${fromExtras(entry.text)} (${entry.text})`
       } else if (statTpl && entry.text) {
         let anyLine = false
         const outLines = entry.text.split("\n").map((line) => {
@@ -306,6 +350,17 @@ const buildStats = (
           if (zhLine && zhLine !== line) {
             anyLine = true
             return `${resolveKw(zhLine)} (${line})`
+          }
+          // POE2 "<Label>: <effect>" (rune "Bonded: …" -> 命定: …): label from
+          // the game's other texts, effect from the templates.
+          const lab = extras?.texts ? line.match(/^([A-Z][A-Za-z ]{1,30}): (.+)$/) : null
+          if (lab) {
+            const zl = extras!.texts![normEnKey(lab[1])] ?? extras!.labels?.[lab[1]] ?? extras!.labels?.[`${lab[1]}:`]
+            const ze = statTpl[normEnKey(lab[2])]
+            if (zl && ze) {
+              anyLine = true
+              return `${resolveKw(zl).replace(/[:：]\s*$/, "")}: ${resolveKw(ze)} (${line})`
+            }
           }
           return line
         })
@@ -338,7 +393,12 @@ const buildStats = (
         type:
           entry.type === "pseudo"
             ? entry.type
-            : (entry.id && twLabelById[entry.id]) || group.label || entry.type
+            : (entry.id && twLabelById[entry.id]) ||
+              // stats the Taiwan list lacks: still the translated group label
+              // ("破裂", not "Fractured") — group.label here is the English one
+              (group.id && twGroupLabelByGroupId[group.id]) ||
+              group.label ||
+              entry.type
       }
     })
   }))
@@ -527,5 +587,101 @@ export const refreshTradeData = async (force = false): Promise<void> => {
     }
   } catch (error) {
     console.error("[zh-core] failed to refresh trade data", error)
+  }
+}
+
+// ─── POE2 (/trade2) ─────────────────────────────────────────────────────────
+// Same site code as POE1, same data shapes, different endpoints. Step 1 uses
+// ONLY the Taiwan trade2 site's own Chinese data (no game files yet):
+// stats / static / filters / items + the results-page mod map. Stored under
+// separate zhCore2_* keys so POE1 data is never touched. Simplified = 繁->简
+// conversion (no official 国服 POE2 data yet).
+const TW_API2 = "https://pathofexile.tw/api/trade2/data/"
+const US_API2 = "https://www.pathofexile.com/api/trade2/data/"
+const STORE_AT_KEY2 = "zhCore2At"
+
+export const refreshTradeData2 = async (force = false): Promise<void> => {
+  try {
+    if (!force) {
+      const at = await new Promise<number>((resolve) =>
+        chrome.storage.local.get([STORE_AT_KEY2], (v) => resolve(Number(v[STORE_AT_KEY2]) || 0))
+      )
+      if (Date.now() - at < MAX_AGE_MS) return
+    }
+    const out: Record<string, unknown> = {}
+    const get = async (base: string, ep: string) => {
+      try {
+        return (await fetchResult(`${base}${ep}`)) as StatGroup[] | null
+      } catch (e) {
+        console.error(`[zh-core2] ${ep} fetch failed`, e)
+        return null
+      }
+    }
+    const [twStats, usStats, twStatic, twFilters, twItems, usItems, game] = await Promise.all([
+      get(TW_API2, "stats"),
+      get(US_API2, "stats"),
+      get(TW_API2, "static"),
+      get(TW_API2, "filters"),
+      get(TW_API2, "items"),
+      get(US_API2, "items"),
+      // POE2 game-client data (names, mod templates, affixes, properties).
+      loadRemotePoe2Data()
+    ])
+    if (twStats) {
+      out.zhCore2_stats = buildStats(twStats, usStats, game?.tw, {
+        crossGroup: true,
+        passives: game?.passives,
+        allocFmt: game?.tw?.["allocates#"],
+        texts: game?.twText,
+        labels: game?.props
+      })
+      out.zhCore2_modmap = buildModMap(twStats, usStats)
+    }
+    if (twStatic) out.zhCore2_static = twStatic
+    if (twFilters) out.zhCore2_filters = twFilters
+    if (twItems && usItems) {
+      const { items, map, reverse } = buildBilingualItems(
+        usItems as TradeCategory[],
+        twItems as TradeCategory[],
+        game?.names || {}
+      )
+      out.zhCore2_items = items
+      out.zhSuppItemMap2 = map
+      out.zhCore2_reverse = reverse
+    } else if (game?.names) {
+      // Site item lists unavailable: names from the game client still work.
+      out.zhSuppItemMap2 = game.names
+    }
+    if (game) {
+      try {
+        Object.assign(out, poe2StoragePayload(game, toSimplified))
+      } catch (e) {
+        console.error("[zh-core2] poe2-data payload failed", e)
+      }
+    }
+    // Simplified: 繁->简 of the same data.
+    try {
+      for (const k of ["stats", "static", "filters", "items", "modmap"]) {
+        const v = out[`zhCore2_${k}`]
+        if (v) out[`zhCore2_cn_${k}`] = convertDeep(v)
+      }
+      if (out.zhSuppItemMap2) out.zhSuppItemMap2Cn = convertDeep(out.zhSuppItemMap2)
+      // Reverse map (中文 -> English) keyed by the Simplified text.
+      if (out.zhCore2_reverse) {
+        const cnRev: Record<string, string> = {}
+        for (const [zh, en] of Object.entries(out.zhCore2_reverse as Record<string, string>))
+          cnRev[toSimplified(zh)] = en
+        out.zhCore2_cn_reverse = cnRev
+      }
+    } catch (e) {
+      console.error("[zh-core2] simplified conversion failed", e)
+    }
+    if (Object.keys(out).length > 0) {
+      out[STORE_AT_KEY2] = Date.now()
+      await writeStorage(out)
+      console.log("[zh-core2] POE2 trade data stored:", Object.keys(out).filter((k) => k.startsWith("zhCore2_")).join(", "))
+    }
+  } catch (error) {
+    console.error("[zh-core2] failed to refresh POE2 trade data", error)
   }
 }

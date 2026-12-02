@@ -1,5 +1,6 @@
 import { tradeHosts, isNativeChineseTradeSite } from "~/lib/config/trade-hosts"
 import { appendMissingGroups } from "~/lib/poe-zh-core/trade-data-merge"
+import { POE2_LS } from "~/lib/poe-zh-core/poe2-keys"
 
 /**
  * Trade-data API translator (MAIN world).
@@ -31,8 +32,10 @@ export default defineContentScript({
       filters: "lscache-tradefilters",
       items: "lscache-tradeitems"
     }
+    // POE2 (/api/trade2/data/*) reads its own keys (see poe2-keys.ts).
+    const EP_TO_LS2: Record<string, string> = POE2_LS
     const matchEndpoint = (url: string) =>
-      url.match(/\/api\/trade\/data\/(stats|static|filters|items)(?:$|[/?])/)
+      url.match(/\/api\/trade(2?)\/data\/(stats|static|filters|items)(?:$|[/?])/)
 
     const readArray = (lsKey: string): unknown[] | null => {
       try {
@@ -107,7 +110,7 @@ export default defineContentScript({
         ).toUpperCase()
         const m = url ? matchEndpoint(url) : null
         if (m && method === "GET") {
-          const lsKey = EP_TO_LS[m[1]]
+          const lsKey = m[1] === "2" ? EP_TO_LS2[m[2]] : EP_TO_LS[m[2]]
           return originalFetch
             .apply(this as typeof window, args)
             .then((real) => (real && real.ok ? translate(real, lsKey) : real))

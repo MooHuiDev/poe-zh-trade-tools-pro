@@ -209,18 +209,25 @@ const poedbLocale = (): string | null =>
 // reverse maps, which the background stores.
 let twNameReverse: Record<string, string> = {};
 let cnNameReverse: Record<string, string> = {};
+// POE2 (/trade2) has its own names (zhCore2_* from the POE2 game data); the
+// POE1 maps would miss most POE2 uniques / gems or map them to POE1 items.
+let tw2NameReverse: Record<string, string> = {};
+let cn2NameReverse: Record<string, string> = {};
+const REVERSE_KEYS = {
+  zhCore_reverse: (v: Record<string, string>) => (twNameReverse = v),
+  zhCn_reverse: (v: Record<string, string>) => (cnNameReverse = v),
+  zhCore2_reverse: (v: Record<string, string>) => (tw2NameReverse = v),
+  zhCore2_cn_reverse: (v: Record<string, string>) => (cn2NameReverse = v)
+} as const;
 try {
-  chrome.storage?.local?.get(["zhCore_reverse", "zhCn_reverse"], (r) => {
+  chrome.storage?.local?.get(Object.keys(REVERSE_KEYS), (r) => {
     const data = r as Record<string, Record<string, string> | undefined>;
-    if (data?.zhCore_reverse) twNameReverse = data.zhCore_reverse;
-    if (data?.zhCn_reverse) cnNameReverse = data.zhCn_reverse;
+    for (const [k, set] of Object.entries(REVERSE_KEYS)) if (data?.[k]) set(data[k]!);
   });
   chrome.storage?.onChanged?.addListener((changes, area) => {
     if (area !== "local") return;
-    if (changes.zhCore_reverse?.newValue)
-      twNameReverse = changes.zhCore_reverse.newValue as Record<string, string>;
-    if (changes.zhCn_reverse?.newValue)
-      cnNameReverse = changes.zhCn_reverse.newValue as Record<string, string>;
+    for (const [k, set] of Object.entries(REVERSE_KEYS))
+      if (changes[k]?.newValue) set(changes[k].newValue as Record<string, string>);
   });
 } catch {
   // chrome.storage unavailable in this context; poedb button will only work
@@ -228,6 +235,9 @@ try {
 }
 
 
+const isPoe2Trade = () => tradeLocationService.current.version === "2";
+const nameReverse = (cn: boolean) =>
+  isPoe2Trade() ? (cn ? cn2NameReverse : tw2NameReverse) : cn ? cnNameReverse : twNameReverse;
 
 export class ItemResultsService {
   private currencyData: PoeNinjaCurrencyData | null = null;
@@ -909,7 +919,7 @@ export class ItemResultsService {
     const paren = raw.match(/\(([A-Za-z0-9][A-Za-z0-9 '’,.\-]*)\)\s*$/);
     if (paren) english = paren[1].trim();
     if (!english) {
-      const rev = locale === "cn" ? cnNameReverse : twNameReverse;
+      const rev = nameReverse(locale === "cn");
       english = rev[raw] || rev[raw.split(" (")[0].trim()];
     }
     if (!english && /^[\x20-\x7E]+$/.test(raw)) english = raw;
@@ -923,7 +933,9 @@ export class ItemResultsService {
     const slug = encodeURIComponent(
       english.replace(/['’]/g, "").replace(/\s+/g, "_")
     );
-    return `https://poedb.tw/${locale}/${slug}`;
+    // POE2 items live on poe2db.tw (same /<locale>/<English_Slug> scheme).
+    const host = isPoe2Trade() ? "https://poe2db.tw" : "https://poedb.tw";
+    return `${host}/${locale}/${slug}`;
   }
 
   private getUniqueItemWikiUrl(row: HTMLElement) {
@@ -947,7 +959,7 @@ export class ItemResultsService {
     const paren = raw.match(/\(([A-Za-z0-9][A-Za-z0-9 '’,.\-]*)\)\s*$/);
     if (paren) english = paren[1].trim();
     if (!english) {
-      const rev = poedbLocale() === "cn" ? cnNameReverse : twNameReverse;
+      const rev = nameReverse(poedbLocale() === "cn");
       english = rev[raw] || rev[raw.split(" (")[0].trim()];
     }
     if (!english && /^[\x20-\x7E]+$/.test(raw)) english = raw;

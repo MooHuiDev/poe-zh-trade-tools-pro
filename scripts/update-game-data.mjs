@@ -22,6 +22,12 @@
  *   4. Taiwan vs international client: same game data?
  *   5. unit tests (with --write)
  * Report: GAME-DATA-UPDATE.local.md (gitignored).
+ *
+ * POE2 (separate run — POE1 and POE2 patch at different times):
+ *   pnpm run update-data -- --poe2 "D:\Grinding Gear Games\Path of Exile 2 - poe2_production\Content.ggpk"
+ *                           --version 0.5.5h [--write]
+ *   → data/poe2-data.json (scripts/gen-poe2-data.mjs) + unit tests; report in
+ *     GAME-DATA-UPDATE-POE2.local.md. Nothing of POE1 is touched.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -38,7 +44,9 @@ const P = {
   props: path.join(ROOT, 'lib/poe-zh-core/property-strings.ts'),
   propsCn: path.join(ROOT, 'lib/poe-zh-core/property-strings-cn.ts'),
   names: path.join(ROOT, 'data/unique-names.json'),
-  report: path.join(ROOT, 'GAME-DATA-UPDATE.local.md')
+  report: path.join(ROOT, 'GAME-DATA-UPDATE.local.md'),
+  poe2: path.join(ROOT, 'data/poe2-data.json'),
+  reportPoe2: path.join(ROOT, 'GAME-DATA-UPDATE-POE2.local.md')
 }
 // Names where the dictionary deliberately differs from the game files
 // (checked against the official Taiwan market).
@@ -48,8 +56,59 @@ const NAME_KEEP = new Set(['titucusspan', 'todust', 'wildfire'])
 const args = process.argv.slice(2)
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined }
 const TW = opt('--tw'), GLOBAL = opt('--global'), CN = opt('--cn'), VERSION = opt('--version'), WRITE = args.includes('--write')
+const POE2 = opt('--poe2')
+
+// ------------------------------------------------------------------ POE2 only
+if (POE2) {
+  if (!fs.existsSync(POE2)) { console.error('not found:', POE2); process.exit(1) }
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pztt-poe2-'))
+  const outP2 = path.join(tmp, 'poe2-data.json')
+  const r = spawnSync(process.execPath, [path.join(HERE, 'gen-poe2-data.mjs'), POE2, outP2, ...(VERSION ? ['--version', VERSION] : [])],
+    { encoding: 'utf8', maxBuffer: 64 << 20 })
+  if (r.status !== 0) { console.error(r.stderr || r.stdout); process.exit(1) }
+  const a = fs.existsSync(P.poe2) ? JSON.parse(fs.readFileSync(P.poe2, 'utf8')) : {}
+  const b = JSON.parse(fs.readFileSync(outP2, 'utf8'))
+  const L = [`# POE2 data update — ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`, '',
+    `- POE2 client: \`${POE2}\``, `- Mode: ${WRITE ? '**write**' : 'dry run'}`,
+    `- version: ${a.version ?? '-'} → ${b.version ?? '(none, pass --version)'}`, '',
+    '| section | before | after | added | removed | changed |', '|---|---|---|---|---|---|']
+  for (const k of ['names', 'tw', 'twIdx', 'props', 'gemTags', 'twText', 'passives']) {
+    const x = a[k] || {}, y = b[k] || {}
+    const added = Object.keys(y).filter((q) => !(q in x)), removed = Object.keys(x).filter((q) => !(q in y))
+    const changed = Object.keys(y).filter((q) => q in x && x[q] !== y[q])
+    L.push(`| ${k} | ${Object.keys(x).length} | ${Object.keys(y).length} | ${added.length} | ${removed.length} | ${changed.length} |`)
+  }
+  const warns = (r.stdout || '').split('\n').filter((l) => l.includes('⚠'))
+  L.push('', `- size: ${Math.round(fs.statSync(outP2).size / 1024)} KB`,
+    ...(warns.length ? ['', '**Warnings (check gen-poe2-data.mjs column offsets):**', ...warns.map((w) => `- ${w}`)] : []), '')
+  if (!WRITE) {
+    L.push(`Dry run: generated file is \`${outP2}\`. Re-run with \`--write\` to apply.`)
+    fs.writeFileSync(P.reportPoe2, L.join('\n') + '\n')
+    console.log('done (dry run) → ' + path.relative(ROOT, P.reportPoe2))
+    process.exit(0)
+  }
+  const backup = fs.existsSync(P.poe2) ? fs.readFileSync(P.poe2) : null
+  fs.copyFileSync(outP2, P.poe2)
+  const t = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--test', 'tests/*.test.mjs'],
+    { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 })
+  const summary = (t.stdout || '').split('\n').filter((l) => /^# (pass|fail)/.test(l)).join(' · ')
+  if (t.status !== 0) {
+    if (backup) fs.writeFileSync(P.poe2, backup)
+    L.push('## ✖ Unit tests FAILED — data/poe2-data.json restored', '', summary,
+      ...(t.stdout || '').split('\n').filter((l) => /^not ok/.test(l)).map((l) => `- ${l}`))
+    fs.writeFileSync(P.reportPoe2, L.join('\n') + '\n')
+    console.error('✖ unit tests failed — restored. See ' + path.relative(ROOT, P.reportPoe2))
+    process.exit(1)
+  }
+  L.push('## Written + unit tests passed', '', summary, '', 'Next: `git add data/poe2-data.json` and push (live without a release).')
+  fs.writeFileSync(P.reportPoe2, L.join('\n') + '\n')
+  console.log('done → ' + path.relative(ROOT, P.reportPoe2))
+  process.exit(0)
+}
+
 if (!TW) {
   console.error('usage: pnpm run update-data -- --tw <TW Content.ggpk> [--global <intl Content.ggpk>] [--cn <国服 Bundles2 folder>] [--version X] [--write]')
+  console.error('   or: pnpm run update-data -- --poe2 <POE2 Content.ggpk> --version X [--write]')
   process.exit(1)
 }
 for (const f of [TW, GLOBAL].filter(Boolean)) if (!fs.existsSync(f)) { console.error('not found:', f); process.exit(1) }

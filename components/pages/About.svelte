@@ -3,16 +3,22 @@
   import { languageStore, translate } from "../../lib/services/i18n";
   import { hasValidExtensionContext } from "../../lib/utilities/extension-context";
   import { onMount } from "svelte";
+  import { isPoe2TradeSite } from "../../lib/config/trade-hosts";
   import SvgIcon from "../SvgIcon.svelte";
   import forumIcon from "lucide-static/icons/messages-square.svg?raw";
   import externalIcon from "lucide-static/icons/external-link.svg?raw";
   import closeIcon from "lucide-static/icons/x.svg?raw";
 
   // Feedback channels shown in the "report a bug / suggest" dialog.
+  // Bahamut: the online data (unique-names.json "feedback") can replace the
+  // link without a release — PoE2 uses its own thread once posted
+  // (bahamutPoe2), otherwise the PoE1 one.
+  const BAHAMUT_DEFAULT = "https://forum.gamer.com.tw/Co.php?bsn=18966&sn=615878";
+  let bahamutHref = $state(BAHAMUT_DEFAULT);
   const FEEDBACK_LINKS = [
     {
       key: "bahamut",
-      href: "https://forum.gamer.com.tw/Co.php?bsn=18966&sn=615878",
+      href: BAHAMUT_DEFAULT,
       svg: forumIcon,
       img: ""
     },
@@ -61,9 +67,15 @@
   let dataVersion = $state<string | null>(null);
   onMount(() => {
     try {
-      chrome.storage?.local?.get("zhDataVersion", (r) => {
-        const v = (r as { zhDataVersion?: string })?.zhDataVersion;
+      // POE1 and POE2 track different game versions: show the one for the
+      // trade site this panel is on (/trade2 = POE2).
+      const key = isPoe2TradeSite() ? "zhDataVersion2" : "zhDataVersion";
+      chrome.storage?.local?.get([key, "zhFeedbackLinks"], (r) => {
+        const data = r as Record<string, unknown>;
+        const v = data?.[key];
         if (v) dataVersion = String(v);
+        const links = (data?.zhFeedbackLinks || {}) as Record<string, string>;
+        bahamutHref = (isPoe2TradeSite() && links.bahamutPoe2) || links.bahamut || BAHAMUT_DEFAULT;
       });
     } catch {
       // storage unavailable; just omit the data-version line
@@ -154,7 +166,7 @@
       </div>
       <div class="feedback-dialog__body">
         {#each FEEDBACK_LINKS as link (link.key)}
-          <a class="feedback-link" href={link.href} target="_blank" rel="noopener noreferrer" onclick={closeFeedback}>
+          <a class="feedback-link" href={link.key === "bahamut" ? bahamutHref : link.href} target="_blank" rel="noopener noreferrer" onclick={closeFeedback}>
             <span class="feedback-link__icon">
               {#if link.img}
                 <img src={link.img} alt="" aria-hidden="true" />
