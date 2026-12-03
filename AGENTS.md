@@ -39,9 +39,8 @@ ALWAYS prefer MCP graph tools over grep/glob/file-search for code discovery.
 - **Do NOT rewrite** non-display occurrences: code identifiers/variables (e.g. `poedbLocale`, `POEDB_LOCALE`), CSS classes, and URLs such as `poedb.tw` stay exactly as written.
 
 ## Translations
-- Every new user-facing text created for this extension must be added for every supported language by default.
-- Do not add UI text only to English or Spanish and rely on fallback text.
-- Update all locale files under `lib/services/i18n/`: `en.ts`, `es.ts`, `pt.ts`, `ru.ts`, `th.ts`, `de.ts`, `fr.ts`, `ja.ts`, and `ko.ts`.
+- Every new user-facing text must be added to `lib/services/i18n/` `zh-tw.ts`, `zh-cn.ts` and `en.ts` (the main audience is Chinese players; English is the fallback for every other language).
+- The other locales (`es.ts`, `pt.ts`, `ru.ts`, `th.ts`, `de.ts`, `fr.ts`, `ja.ts`, `ko.ts`) are only partially translated (inherited from upstream) and fall back to English for missing keys; adding a new key there is optional.
 - This applies to settings, buttons, tooltips, aria labels, flash messages, popup text, sidebar text, What's New copy, and release-facing text inside the app.
 
 ## Release Notes
