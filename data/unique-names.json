@@ -1,6 +1,6 @@
 {
  "_note": "Unique-name dictionary fetched at runtime; edit + push to update names without a store release. Keys = normalized English slug. Bump \"version\" when you fill in a new league's uniques.",
- "version": "3.30.0d",
+ "version": "3.30.0e",
  "feedback": {
   "_note": "回報問題按鈕的連結(線上可改,免發版)。bahamutPoe2 空白時 PoE2市集沿用 bahamut。",
   "bahamut": "https://forum.gamer.com.tw/Co.php?bsn=18966&sn=615878",
@@ -799,7 +799,7 @@
   "canyonmap": "炙陽峽谷",
   "capacityrod": "才能長桿",
   "capriciousspiritblade": "怪談魂刃",
-  "captainsleg": "船長之腿",
+  "captainsleg": "隊長之腿",
   "capturedsoulofarmalathewidow": "奪取之魂：寡婦阿摩拉",
   "capturedsoulofbelcerthepiratelord": "奪取之魂：海盜之主貝爾瑟",
   "capturedsoulofdrekapexhunter": "奪取之魂：頂級獵手德瑞克",
@@ -3389,6 +3389,7 @@
   "organicring": "有機之戒",
   "oriathsend": "奧瑞亞之終",
   "originalsin": "原罪",
+  "originatorsexaltedorb": "開創者的崇高石",
   "originatorvoidstone": "創構虛空石",
   "ornamentoftheeast": "東之飾",
   "ornateincubator": "華麗的孵育器",
@@ -3657,6 +3658,7 @@
   "primitivestaff": "粗製長杖",
   "primordialblocksmap": "血腥陣地",
   "primordialeminence": "先祖卓越",
+  "primordialexaltedorb": "原始崇高石",
   "primordialfragment": "先祖碎片",
   "primordialharmony": "先祖和諧",
   "primordialmight": "先祖力量",
