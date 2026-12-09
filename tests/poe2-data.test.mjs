@@ -15,8 +15,23 @@ test("poe2-data.json has every section", () => {
     assert.ok(data[k], `missing ${k}`)
   assert.ok(Object.keys(data.names).length > 5000)
   assert.ok(Object.keys(data.tw).length > 15000)
-  // Simplified is 繁->简 at runtime for now: no cn in the file
-  assert.equal(data.cn, undefined)
+  // cn / cnIdx only exist when generated with --cn (Tencent POE2 client);
+  // without them the extension converts tw 繁->简
+  assert.equal(!!data.cn, !!data.cnIdx)
+})
+
+test("cn (Tencent client) covers every tw line, official wording, no leftovers", (t) => {
+  if (!data.cn) return t.skip("no cn in data/poe2-data.json")
+  for (const [k, v] of Object.entries(data.tw))
+    if (/[一-鿿]/.test(v)) assert.ok(k in data.cn || k in data.cnIdx, `cn missing ${k}`)
+  for (const m of [data.cn, data.cnIdx])
+    for (const [k, v] of Object.entries(m)) {
+      assert.match(v, /[一-鿿]/, `no Chinese: ${k}`)
+      assert.doesNotMatch(v.replace(/\{\d+\}/g, ""), /[{}<>[\]|]/, `markup: ${k}`)
+    }
+  // 国服 wording, not 繁->简 of the Taiwan text (冰冷 / 最大生命)
+  assert.equal(data.cn["#tocoldresistance"], "冰霜抗性 #%")
+  assert.equal(data.cn["#increasedphysicaldamage"], "物理伤害提高 #%")
 })
 
 test("official Taiwan wording (matches pathofexile.tw/trade2)", () => {

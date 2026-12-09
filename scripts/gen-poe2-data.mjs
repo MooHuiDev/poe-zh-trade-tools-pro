@@ -24,27 +24,34 @@
  *   props, gemTags     item property labels / gem tags / item class lines (繁中)
  *   twText             other card texts (affix names, descriptions …)
  *   passives           a-z passive name -> 繁中 ("Allocates <passive>", keystones)
- * Everything is Traditional; Simplified is 繁->简 at runtime (for now).
+ *   cn, cnIdx          (only with --cn) Simplified mod lines from the Tencent
+ *                      POE2 client (official 国服 wording); lines it lacks are
+ *                      繁->简 of tw / twIdx, so cn covers every tw key
+ * Everything else is Traditional; Simplified is 繁->简 at runtime.
  *
  * USAGE
  *   node gen-poe2-data.mjs <POE2 Content.ggpk> <out poe2-data.json> [--version 0.5.5h]
+ *                          [--cn "D:\WeGameApps\rail_apps\Path of  Exile 2(2002052)\Bundles2"]
  * Needs `pathofexile-dat` resolvable from this file (see gen-stat-templates.mjs).
  */
 import fs from 'node:fs'
 import { readDatFile, readColumn } from 'pathofexile-dat/dat.js'
-import { openGgpk } from './lib/ggpk.mjs'
+import { openGgpk, openBundlesDir } from './lib/ggpk.mjs'
 import { parseCsd, stripMarkup, normEn, PLACEHOLDER, mapLine, mapLineIdx } from './lib/stat-line.mjs'
 
 const [ggpkPath, outPath, ...flags] = process.argv.slice(2)
 if (!ggpkPath || !outPath) {
-  console.error('usage: node gen-poe2-data.mjs <POE2 Content.ggpk> <out.json> [--version X]')
+  console.error('usage: node gen-poe2-data.mjs <POE2 Content.ggpk> <out.json> [--version X] [--cn <Tencent POE2 Bundles2>]')
   process.exit(1)
 }
 const vIdx = flags.indexOf('--version')
 const VERSION = vIdx >= 0 ? flags[vIdx + 1] : null
+const cIdx = flags.indexOf('--cn')
+const CN = cIdx >= 0 ? flags[cIdx + 1] : null
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a)
 
 const g = openGgpk(ggpkPath)
+const cnClient = CN ? openBundlesDir(CN) : null
 const TW = 'traditional chinese'
 const table = (name, lang) => {
   const p = lang ? `data/balance/${lang}/${name}.datc64` : `data/balance/${name}.datc64`
@@ -96,59 +103,79 @@ if (VERSION) result.version = VERSION
 
 // ------------------------------------------------------------------ mod lines
 {
-  // Traditional only. Simplified on POE2 is 繁->简 at runtime for now (the
-  // maintainer's choice until the Tencent POE2 client opens); the csd's own
-  // Simplified block is not used.
-  const LANG = { tw: 'Traditional Chinese' }
-  const gen = { tw: {} }, genIdx = { tw: {} }
-  const st = { files: 0, descriptions: 0, emitted: { tw: 0 }, skipped: { tw: 0 } }
+  // Traditional from the international client. Simplified (cn / cnIdx) only
+  // with --cn: the Tencent client's own csd (official 国服 wording; it differs
+  // from the Simplified block inside the international csd). Lines the Tencent
+  // client lacks are filled with 繁->简 of the Traditional (the same converter
+  // the extension uses), so cn always covers every tw key: the extension uses
+  // cn instead of converting tw when the data has it.
   // Skip description files whose lines never appear on a tradable item
   // (atlas tree, monsters, character panel, POE1 leftovers …) to keep the
   // download small.
   const SKIP = /\/(atlas|atlas_variant|leaguestone|sentinel|primordial_altar|chest|character_panel|character_panel_gamepad|monster|heist_equipment|advanced_mod|passive_skill_aura)_stat_descriptions\.csd$/
-  const files = g.dir('data/statdescriptions').files.filter((f) => f.endsWith('.csd') && !SKIP.test(f))
-    .sort((a, b) => (a.endsWith('/stat_descriptions.csd') ? -1 : b.endsWith('/stat_descriptions.csd') ? 1 : a.localeCompare(b)))
-  for (const file of files) {
-    st.files++
-    const descs = parseCsd(Buffer.from(g.read(file)).toString('utf16le'))
-    st.descriptions += descs.length
-    for (const d of descs) {
-      for (const [L, langName] of Object.entries(LANG)) {
-        const zhVars = d.langs[langName]; if (!zhVars) continue
-        const byCond = new Map(zhVars.filter(Boolean).map((v) => [v.cond, v]))
-        d.en.forEach((ev, k) => {
-          if (!ev || !ev.text || ev.text.startsWith('[DNT]')) return
-          const conds = (ev.cond || '').trim().split(/\s+/)
-          const zv = zhVars.length === d.en.length ? zhVars[k] : byCond.get(ev.cond)
-          if (!zv || !zv.text) return
-          const enLines = stripMarkup(ev.text).split('\\n')
-          const zhLines = stripMarkup(zv.text).split('\\n')
-          if (enLines.length !== zhLines.length) { st.skipped[L] += enLines.length; return }
-          const one = (en, zh, c) => {
-            const key = normEn(en.replace(PLACEHOLDER, '#'))
-            if (!key || key === '#') return
-            const val = mapLine(en, zh)
-            if (val === null) {
-              st.skipped[L]++
-              if (!(key in genIdx[L])) { const iv = mapLineIdx(en, zh, c); if (iv) genIdx[L][key] = iv }
-              return
+  const modLines = (client, L, langName) => {
+    const gen = { [L]: {} }, genIdx = { [L]: {} }
+    const st = { files: 0, descriptions: 0, emitted: { [L]: 0 }, skipped: { [L]: 0 } }
+    const files = client.dir('data/statdescriptions').files.filter((f) => f.endsWith('.csd') && !SKIP.test(f))
+      .sort((a, b) => (a.endsWith('/stat_descriptions.csd') ? -1 : b.endsWith('/stat_descriptions.csd') ? 1 : a.localeCompare(b)))
+    for (const file of files) {
+      st.files++
+      const descs = parseCsd(Buffer.from(client.read(file)).toString('utf16le'))
+      st.descriptions += descs.length
+      for (const d of descs) {
+        {
+          const zhVars = d.langs[langName]; if (!zhVars) continue
+          const byCond = new Map(zhVars.filter(Boolean).map((v) => [v.cond, v]))
+          d.en.forEach((ev, k) => {
+            if (!ev || !ev.text || ev.text.startsWith('[DNT]')) return
+            const conds = (ev.cond || '').trim().split(/\s+/)
+            const zv = zhVars.length === d.en.length ? zhVars[k] : byCond.get(ev.cond)
+            if (!zv || !zv.text) return
+            const enLines = stripMarkup(ev.text).split('\\n')
+            const zhLines = stripMarkup(zv.text).split('\\n')
+            if (enLines.length !== zhLines.length) { st.skipped[L] += enLines.length; return }
+            const one = (en, zh, c) => {
+              const key = normEn(en.replace(PLACEHOLDER, '#'))
+              if (!key || key === '#') return
+              const val = mapLine(en, zh)
+              if (val === null) {
+                st.skipped[L]++
+                if (!(key in genIdx[L])) { const iv = mapLineIdx(en, zh, c); if (iv) genIdx[L][key] = iv }
+                return
+              }
+              if (val && !(key in gen[L])) { gen[L][key] = val; st.emitted[L]++ }
             }
-            if (val && !(key in gen[L])) { gen[L][key] = val; st.emitted[L]++ }
-          }
-          if (enLines.length > 1) one(enLines.join('\\n'), zhLines.join('\\n'), conds)
-          enLines.forEach((en, j) => one(en, zhLines[j], conds))
-        })
+            if (enLines.length > 1) one(enLines.join('\\n'), zhLines.join('\\n'), conds)
+            enLines.forEach((en, j) => one(en, zhLines[j], conds))
+          })
+        }
       }
     }
-  }
-  for (const L of ['tw']) {
-    result[L] = gen[L]
     const idx = {}
     for (const [k, v] of Object.entries(genIdx[L])) if (!(k in gen[L]) && !k.includes('##')) idx[k] = v
-    result[L + 'Idx'] = idx
+    log('stat description files:', st.files, 'descriptions:', st.descriptions,
+      '|', L, Object.keys(gen[L]).length, '| indexed', L, Object.keys(idx).length)
+    return [gen[L], idx]
   }
-  log('stat description files:', st.files, 'descriptions:', st.descriptions,
-    '| tw', Object.keys(result.tw).length, '| indexed tw', Object.keys(result.twIdx).length)
+  ;[result.tw, result.twIdx] = modLines(g, 'tw', 'Traditional Chinese')
+  if (cnClient) {
+    const [cn, cnIdx] = modLines(cnClient, 'cn', 'Simplified Chinese')
+    const { toSimplified } = await import('../lib/poe-zh-cn/convert.ts')
+    // Every tw key gets a cn value: official first, else 繁->简 of tw. A key in
+    // both tables keeps its table (a key that is templated in tw but indexed in
+    // cn, or the reverse, keeps the official one and drops the converted one).
+    // no-Chinese values ("DNT-UNUSED …", "##") are developer leftovers
+    for (const m of [cn, cnIdx]) for (const [k, v] of Object.entries(m)) if (!hasZh(v)) delete m[k]
+    let fillT = 0, fillI = 0
+    for (const [k, v] of Object.entries(result.tw)) if (hasZh(v) && !(k in cn) && !(k in cnIdx)) { cn[k] = toSimplified(v); fillT++ }
+    for (const [k, v] of Object.entries(result.twIdx)) if (hasZh(v) && !(k in cn) && !(k in cnIdx)) { cnIdx[k] = toSimplified(v); fillI++ }
+    result.cn = cn
+    result.cnIdx = cnIdx
+    log('cn: official', Object.keys(cn).length - fillT, '+ 繁->简 fill', fillT,
+      '| cnIdx: official', Object.keys(cnIdx).length - fillI, '+ fill', fillI)
+    if (Object.keys(cn).length - fillT < Object.keys(result.tw).length * 0.8)
+      log('⚠ few official cn lines (Tencent client layout changed or wrong folder?):', Object.keys(cn).length - fillT)
+  }
 }
 
 // ------------------------------------------------------------------ properties / gem tags

@@ -25,7 +25,9 @@
  *
  * POE2 (separate run — POE1 and POE2 patch at different times):
  *   pnpm run update-data -- --poe2 "D:\Grinding Gear Games\Path of Exile 2 - poe2_production\Content.ggpk"
- *                           --version 0.5.5h [--write]
+ *                           --version 0.5.5h [--cn "<Tencent POE2>\Bundles2"] [--write]
+ *   --cn here = the Tencent POE2 client's Bundles2 folder → official 简中 mod
+ *   lines (cn / cnIdx in poe2-data.json; lines it lacks are 繁->简 of tw).
  *   → data/poe2-data.json (scripts/gen-poe2-data.mjs) + unit tests; report in
  *     GAME-DATA-UPDATE-POE2.local.md. Nothing of POE1 is touched.
  */
@@ -63,22 +65,28 @@ if (POE2) {
   if (!fs.existsSync(POE2)) { console.error('not found:', POE2); process.exit(1) }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pztt-poe2-'))
   const outP2 = path.join(tmp, 'poe2-data.json')
-  const r = spawnSync(process.execPath, [path.join(HERE, 'gen-poe2-data.mjs'), POE2, outP2, ...(VERSION ? ['--version', VERSION] : [])],
+  if (CN && !fs.existsSync(path.join(CN, '_.index.bin'))) { console.error('not a Bundles2 folder:', CN); process.exit(1) }
+  const r = spawnSync(process.execPath, [path.join(HERE, 'gen-poe2-data.mjs'), POE2, outP2, ...(VERSION ? ['--version', VERSION] : []), ...(CN ? ['--cn', CN] : [])],
     { encoding: 'utf8', maxBuffer: 64 << 20 })
   if (r.status !== 0) { console.error(r.stderr || r.stdout); process.exit(1) }
   const a = fs.existsSync(P.poe2) ? JSON.parse(fs.readFileSync(P.poe2, 'utf8')) : {}
   const b = JSON.parse(fs.readFileSync(outP2, 'utf8'))
   const L = [`# POE2 data update — ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`, '',
-    `- POE2 client: \`${POE2}\``, `- Mode: ${WRITE ? '**write**' : 'dry run'}`,
+    `- POE2 client: \`${POE2}\``,
+    CN ? `- Tencent POE2 client (cn / cnIdx): \`${CN}\`` : '- cn / cnIdx: not generated (no --cn); the extension converts 繁->简',
+    `- Mode: ${WRITE ? '**write**' : 'dry run'}`,
     `- version: ${a.version ?? '-'} → ${b.version ?? '(none, pass --version)'}`, '',
     '| section | before | after | added | removed | changed |', '|---|---|---|---|---|---|']
-  for (const k of ['names', 'tw', 'twIdx', 'props', 'gemTags', 'twText', 'passives']) {
+  for (const k of ['names', 'tw', 'twIdx', 'cn', 'cnIdx', 'props', 'gemTags', 'twText', 'passives']) {
     const x = a[k] || {}, y = b[k] || {}
     const added = Object.keys(y).filter((q) => !(q in x)), removed = Object.keys(x).filter((q) => !(q in y))
     const changed = Object.keys(y).filter((q) => q in x && x[q] !== y[q])
     L.push(`| ${k} | ${Object.keys(x).length} | ${Object.keys(y).length} | ${added.length} | ${removed.length} | ${changed.length} |`)
   }
   const warns = (r.stdout || '').split('\n').filter((l) => l.includes('⚠'))
+  const cnLog = (r.stdout || '').split('\n').find((l) => l.includes('cn: official'))
+  if (cnLog) L.push('', `- ${cnLog.replace(/^\S+\s+/, '')} (fill = line missing from the Tencent client → 繁->简 of tw)`)
+  if (!CN && a.cn) L.push('', '- ⚠ the current data has cn / cnIdx but this run has no --cn: writing would drop the official 简中')
   L.push('', `- size: ${Math.round(fs.statSync(outP2).size / 1024)} KB`,
     ...(warns.length ? ['', '**Warnings (check gen-poe2-data.mjs column offsets):**', ...warns.map((w) => `- ${w}`)] : []), '')
   if (!WRITE) {
@@ -108,7 +116,7 @@ if (POE2) {
 
 if (!TW) {
   console.error('usage: pnpm run update-data -- --tw <TW Content.ggpk> [--global <intl Content.ggpk>] [--cn <国服 Bundles2 folder>] [--version X] [--write]')
-  console.error('   or: pnpm run update-data -- --poe2 <POE2 Content.ggpk> --version X [--write]')
+  console.error('   or: pnpm run update-data -- --poe2 <POE2 Content.ggpk> --version X [--cn <Tencent POE2 Bundles2 folder>] [--write]')
   process.exit(1)
 }
 for (const f of [TW, GLOBAL].filter(Boolean)) if (!fs.existsSync(f)) { console.error('not found:', f); process.exit(1) }
