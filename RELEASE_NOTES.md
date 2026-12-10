@@ -17,8 +17,8 @@
 
 ---
 
-📦 [手動安裝教學（Chrome / Firefox）](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/INSTALL.md#手動安裝)  
-🔄 [跨裝置同步注意事項](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/INSTALL.md#跨裝置同步)
+📦 [手動安裝教學（Chrome / Firefox）](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/INSTALL.md)  
+🔄 [跨裝置同步注意事項](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/SYNC.md)
 
 ---
 
