@@ -133,7 +133,10 @@ for (const [file, offset] of [
   // itemised beasts: 種類 / 屬類 / 科類 values ("Goliaths", "Unnaturals", "The Wilds")
   ['data/bestiarygenus.datc64', 8],
   ['data/bestiarygroups.datc64', 24],
-  ['data/bestiaryfamilies.datc64', 8]
+  ['data/bestiaryfamilies.datc64', 8],
+  // catalyst / alternate quality label ("Quality (Attribute Modifiers)" ->
+  // 品質 (能力值詞綴)) on rings, amulets, belts, maps
+  ['data/alternatequalitytypes.datc64', 8]
 ]) {
   for (const [en, zh] of pairColumn(file, offset)) {
     if (!en || !zh || en === zh || !/[一-鿿]/.test(zh) || /[{}<\n]/.test(en)) continue
@@ -142,6 +145,15 @@ for (const [file, offset] of [
   }
 }
 console.log('extra labels from heist / monster tables:', extraLabels)
+
+// Game markup "[Id|Shown text]" -> the shown text, as the trade site prints it
+// ("Quality ([Thread|Threads])" -> "Quality (Threads)" / 品質(綢帶)).
+const unMark = (s) => s.replace(/\[([^\]|]+)\|([^\]]+)\]/g, '$2').replace(/\[([^\]|]+)\]/g, '$1')
+for (const k of Object.keys(out)) {
+  if (!k.includes('[')) continue
+  const k2 = unMark(k), v = out[k]; delete out[k]
+  if (!(k2 in out)) out[k2] = unMark(v)
+}
 
 // Skill-gem tags ("Attack, AoE, Melee") — GemTags table, column 1 = display text.
 const tags = (p) => {

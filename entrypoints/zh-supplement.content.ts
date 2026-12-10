@@ -224,6 +224,15 @@ export default defineContentScript({
       // Taiwan, 騰訊服 and PoE2 clients). Checked before the magic-name rule, or
       // "Superior" would be read as the gear prefix of the same name.
       if (node.parentElement?.closest?.(".item-popup__header-line")) {
+        // Foulborn unique: "Foulborn Mageblood" -> 穢生 魔血. Game format is
+        // ClientStrings MutatedUniqueName "Foulborn {0}" -> 繁 "穢生 {0}" /
+        // 騰訊服 "秽生{0}" (no space).
+        const foul = trimmed.match(/^Foulborn (.+)$/)
+        const foulName = foul ? lookup(normalize(foul[1])) : undefined
+        if (foulName && hasChinese(foulName)) {
+          node.nodeValue = raw.replace(trimmed, cn ? `秽生${foulName}` : `穢生 ${foulName}`)
+          return
+        }
         const sup = trimmed.match(/^Superior (.+)$/)
         const base = sup ? lookup(normalize(sup[1])) : undefined
         if (base && hasChinese(base)) {

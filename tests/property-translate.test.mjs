@@ -50,6 +50,13 @@ test("left alone: already Chinese, numbers only, unknown text", () => {
   assert.equal(r("Unknown {} thing", 1), null)
 })
 
+test("catalyst / alternate quality label (AlternateQualityTypes)", () => {
+  assert.deepEqual(r("Quality (Attribute Modifiers):"), { kind: "text", text: "品質 (能力值詞綴):" })
+  // game markup [Id|Text] is reduced to the shown text
+  assert.deepEqual(r("Quality (Threads):"), { kind: "text", text: "品質(綢帶):" })
+  assert.equal(P["Quality ([Thread|Threads])"], undefined)
+})
+
 test("itemised beast genus / group / family values", () => {
   assert.deepEqual(r("Goliaths"), { kind: "text", text: "巨獸" })
   assert.deepEqual(r("Unnaturals"), { kind: "text", text: "非自然" })

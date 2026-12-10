@@ -21,6 +21,7 @@ import {
 import { loadRemoteStatTemplates } from "~/lib/poe-zh-core/remote-stat-templates"
 import { buildBilingualItems, type TradeCategory } from "~/lib/poe-zh-supplement/pair-names"
 import { loadRemotePoe2Data, poe2StoragePayload } from "~/lib/poe-zh-core/remote-poe2-data"
+import { normEnKey, plainIdx, preferOfficialCn, resolveKw } from "~/lib/poe-zh-core/stat-filter-cn"
 
 const TW_API = "https://pathofexile.tw/api/trade/data/"
 const US_API = "https://www.pathofexile.com/api/trade/data/"
@@ -33,40 +34,17 @@ const US_API = "https://www.pathofexile.com/api/trade/data/"
 
 type StatTpl = Record<string, string>
 
-// Normalize an English stat string to the key form used in stat-templates.json:
-// {N}/numbers -> "#", drop everything but [a-z#]. Kept in sync with the build
-// script and the results content script.
-const normEnKey = (value: string): string =>
-  value
-    .replace(/\{[^}]*\}/g, "#")
-    .replace(/[+\-]?\d+(?:\.\d+)?/g, "#")
-    .toLowerCase()
-    .replace(/[^a-z#]/g, "")
-
-// The Taiwan API returns some stats with the game's unresolved inline keyword
-// syntax, e.g. "[ContainsAbyss|深淵]" (keyword before the pipe, display text
-// after) or "[深淵]". Resolve it to the display text so the Stat Filter shows
-// clean Chinese instead of raw brackets. Mirrors the results-page resolver.
-const resolveKw = (value: string): string =>
-  value
-    .replace(/\[([^[\]|]*)\|([^[\]]*)\]/g, "$2")
-    .replace(/\[([^[\]]*)\]/g, "$1")
+// normEnKey / resolveKw / plainIdx / preferOfficialCn: pure helpers in
+// stat-filter-cn.ts (unit-tested there).
 
 const fetchStatTpl = async (): Promise<{ tw?: StatTpl; cn?: StatTpl } | null> => {
   try {
     const st = await loadRemoteStatTemplates()
     if (!st) return null
-    // The filter list shows templates with "#" (no numbers filled in), so the
-    // indexed form "#{k}" just becomes "#". Regular templates win on conflicts.
-    const plain = (idx?: StatTpl): StatTpl => {
-      const out: StatTpl = {}
-      for (const [k, v] of Object.entries(idx || {}))
-        out[k] = v.replace(/#\{\d+\}/g, "#")
-      return out
-    }
+    // The filter list shows templates with "#": indexed "#{k}" becomes "#".
     return {
-      tw: st.tw ? { ...plain(st.twIdx), ...st.tw } : undefined,
-      cn: st.cn ? { ...plain(st.cnIdx), ...st.cn } : undefined
+      tw: st.tw ? { ...plainIdx(st.twIdx), ...st.tw } : undefined,
+      cn: st.cn ? { ...plainIdx(st.cnIdx), ...st.cn } : undefined
     }
   } catch {
     return null
@@ -190,47 +168,6 @@ const buildModMap = (twStats: StatGroup[], usStats: StatGroup[] | null) => {
     }
   }
   return map
-}
-
-// Simplified Stat Filter: buildStats prefers the Taiwan API text, which for 简中
-// is only a 繁->简 conversion of 台服 wording (e.g. 冰冷抗性, while 国服 says
-// 冰霜抗性). When the game-file dictionary (国服 client) has EVERY line of a
-// stat, use that official 国服 text instead. Runs AFTER convertDeep, so the
-// official text is never re-converted. Ids / options / types are untouched.
-const preferOfficialCn = (
-  stats: StatGroup[],
-  usStats: StatGroup[] | null,
-  tpl?: StatTpl
-): StatGroup[] => {
-  if (!usStats || !tpl) return stats
-  const usTextById: Record<string, string> = {}
-  for (const group of usStats)
-    for (const entry of group.entries ?? [])
-      if (entry.id && entry.text) usTextById[entry.id] = entry.text
-  return stats.map((group) => ({
-    ...group,
-    entries: (group.entries ?? []).map((entry) => {
-      const en = entry.id ? usTextById[entry.id] : undefined
-      // Pseudo stats keep their own wording (官方 omits "total" there).
-      if (!en || entry.type === "pseudo") return entry
-      const lines = en.split("\n")
-      const zh = lines.map((line) => tpl[normEnKey(line)])
-      if (!zh.every((z, i) => z && z !== lines[i])) return entry
-      // Templates carry the sign in the number ("+30" fills "#"), so a filter
-      // line would lose the "+" the English shows ("+#% to …" -> "#% …").
-      const withSign = (line: string, z: string) => {
-        const need = (line.match(/\+#/g) || []).length - (z.match(/\+#/g) || []).length
-        let left = need
-        return left > 0 ? z.replace(/(^|[^+\-#])#/g, (m, pre) => (left-- > 0 ? `${pre}+#` : m)) : z
-      }
-      return {
-        ...entry,
-        text: lines
-          .map((line, i) => `${resolveKw(withSign(line, zh[i] as string))} (${line})`)
-          .join("\n")
-      }
-    })
-  }))
 }
 
 // Simplified static data (currency, fragments, cards …): replace the 繁->简
@@ -665,6 +602,14 @@ export const refreshTradeData2 = async (force = false): Promise<void> => {
         const v = out[`zhCore2_${k}`]
         if (v) out[`zhCore2_cn_${k}`] = convertDeep(v)
       }
+      // Stat Filter: official 国服 wording from the Tencent POE2 client when the
+      // data has it (poe2-data.json cn / cnIdx), like POE1. Data without cn
+      // keeps the 繁->简 text above.
+      if (game?.cn && out.zhCore2_cn_stats)
+        out.zhCore2_cn_stats = preferOfficialCn(out.zhCore2_cn_stats as StatGroup[], usStats, {
+          ...plainIdx(game.cnIdx),
+          ...game.cn
+        })
       if (out.zhSuppItemMap2) out.zhSuppItemMap2Cn = convertDeep(out.zhSuppItemMap2)
       // Reverse map (中文 -> English) keyed by the Simplified text.
       if (out.zhCore2_reverse) {
