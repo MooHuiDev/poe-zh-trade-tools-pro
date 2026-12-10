@@ -879,7 +879,15 @@
     "vaalstormcallstormcalloftrarthus": "瓦爾．風暴呼喚 (特拉特斯風暴呼喚)",
     "vaalsummonskeletonssummonskeletonsofarchers": "瓦爾．召喚骷髏 (召喚骷髏．箭術)",
     "vaalspectralthrowspectralthrowofmaterialising": "瓦爾．靈體投擲 (靈體投擲．具現化)",
-    "vaalvolcanicfissurevolcanicfissureofsnaking": "瓦爾．炎火脈動 (炎火脈動．蜿蜒)"
+    "vaalvolcanicfissurevolcanicfissureofsnaking": "瓦爾．炎火脈動 (炎火脈動．蜿蜒)",
+    "spellslingersupport": "法術回音輔助",
+    "arcanistbrandsupport": "奧術烙印輔助",
+    "generalscrysupport": "將軍戰吼輔助",
+    "battlemagescrysupport": "戰法戰吼輔助",
+    "intuitivelinksupport": "連結：直覺輔助",
+    "snipesupport": "狙擊輔助",
+    "automationsupport": "自動化輔助",
+    "autoexertionsupport": "自動竭盡輔助"
   },
   "cn": {
     "cleave": "劈砍",
@@ -1757,6 +1765,14 @@
     "scorchingraytotem": "灼热光线图腾",
     "greatersplitarrow": "高等分裂箭矢",
     "greaterlightningarrow": "高等闪电箭矢",
-    "coursingcurrentsupport": "冰电奔涌（辅）"
+    "coursingcurrentsupport": "冰电奔涌（辅）",
+    "spellslingersupport": "法术节魔（辅）",
+    "arcanistbrandsupport": "奥法烙印（辅）",
+    "generalscrysupport": "将军之吼（辅）",
+    "battlemagescrysupport": "魔武战号（辅）",
+    "intuitivelinksupport": "直觉羁绊（辅）",
+    "snipesupport": "狙击（辅）",
+    "automationsupport": "自动化（辅）",
+    "autoexertionsupport": "自动增助（辅）"
   }
 }
