@@ -71,6 +71,24 @@ if (POE2) {
   if (r.status !== 0) { console.error(r.stderr || r.stdout); process.exit(1) }
   const a = fs.existsSync(P.poe2) ? JSON.parse(fs.readFileSync(P.poe2, 'utf8')) : {}
   const b = JSON.parse(fs.readFileSync(outP2, 'utf8'))
+  // Keep translations the new client no longer has (PoE2 1.0.0 removed ~250
+  // base types and renamed many items): old items still exist in Standard /
+  // legacy leagues and on the market, so their Chinese must not disappear.
+  // Only keys absent from the new data (in both the template and index table)
+  // are copied back; nothing the new client has is overridden.
+  // --drop-removed restores the old behaviour (exact copy of the client).
+  const kept = {}
+  if (!args.includes('--drop-removed')) {
+    for (const [k, idx] of [['names'], ['tw', 'twIdx'], ['cn', 'cnIdx'], ['twText'], ['props']]) {
+      if (!a[k] || !b[k]) continue
+      if (k === 'cn' && !CN) continue
+      const miss = Object.keys(a[k]).filter((q) => !(q in b[k]) && !(idx && b[idx] && q in b[idx]))
+      if (!miss.length) continue
+      for (const q of miss) b[k][q] = a[k][q]
+      kept[k] = miss
+    }
+    if (Object.keys(kept).length) fs.writeFileSync(outP2, JSON.stringify(b))
+  }
   const L = [`# POE2 data update — ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`, '',
     `- POE2 client: \`${POE2}\``,
     CN ? `- Tencent POE2 client (cn / cnIdx): \`${CN}\`` : '- cn / cnIdx: not generated (no --cn); the extension converts 繁->简',
@@ -82,6 +100,11 @@ if (POE2) {
     const added = Object.keys(y).filter((q) => !(q in x)), removed = Object.keys(x).filter((q) => !(q in y))
     const changed = Object.keys(y).filter((q) => q in x && x[q] !== y[q])
     L.push(`| ${k} | ${Object.keys(x).length} | ${Object.keys(y).length} | ${added.length} | ${removed.length} | ${changed.length} |`)
+  }
+  if (Object.keys(kept).length) {
+    L.push('', '**Kept from the previous data (gone from the new client; old items still use them — `--drop-removed` to drop):**')
+    for (const [k, list] of Object.entries(kept))
+      L.push(`- ${k}: ${list.length} — e.g. ${list.slice(0, 12).map((q) => `\`${q}\` ${String(a[k][q]).slice(0, 24)}`).join(' · ')}`)
   }
   const warns = (r.stdout || '').split('\n').filter((l) => l.includes('⚠'))
   const cnLog = (r.stdout || '').split('\n').find((l) => l.includes('cn: official'))
