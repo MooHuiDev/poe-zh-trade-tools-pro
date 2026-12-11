@@ -316,5 +316,16 @@ if (VERSION) result.version = VERSION
   log('other texts:', Object.keys(text).length, 'from', cols, 'columns')
 }
 
+// Names the trade site spells differently from the game files, or shows from
+// another table (checked on the 1.0.0 market). Only filled when missing, and
+// only from an official translation already in the data.
+//  - "Horns of Brynden": 1.0.0 trade spelling; the Words table still has
+//    "Horns of Bynden" (only the Legacy variant uses the new spelling).
+//  - "Skeletal Warrior Minion": granted-skill name on uniques; its official
+//    text (骷髏戰士召喚物) is in the other-texts table, not in names.
+const NAME_ALIASES = { hornsofbrynden: ['names', 'hornsofbynden'], skeletalwarriorminion: ['twText', 'skeletalwarriorminion'] }
+for (const [k, [sec, src]] of Object.entries(NAME_ALIASES)) {
+  if (result.names && !result.names[k] && result[sec]?.[src]) result.names[k] = result[sec][src]
+}
 fs.writeFileSync(outPath, JSON.stringify(result))
 log('wrote', outPath, Math.round(fs.statSync(outPath).size / 1024), 'KB')
