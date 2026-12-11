@@ -35,8 +35,10 @@ export const parseCsd = (text) => {
 
 // ---------------------------------------------------------------- key / value
 // Display text of the game's inline keyword markup: [Id|Shown] -> Shown, [Id] -> Id.
-// Also colour tags like <nemesismod>{{text}} / <unique>{text} -> text.
+// Also colour tags like <nemesismod>{{text}} / <unique>{text} -> text, and
+// inline icons like <<ExpedRuneFire>> (PoE2 1.0.0 rune lines) -> removed.
 export const stripMarkup = (s) => s
+  .replace(/<<[a-z0-9_]+>>\s*/gi, '')
   .replace(/<[a-z_]+>\{\{(.*?)\}\}(?!\})/gi, '$1')
   .replace(/<[a-z_]+>\{([^{}]*)\}/gi, '$1')
   .replace(/\[([^\]|]*)\|([^\]]*)\]/g, '$2').replace(/\[([^\]]*)\]/g, '$1')
