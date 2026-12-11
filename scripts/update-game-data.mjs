@@ -97,7 +97,7 @@ if (POE2) {
   }
   const backup = fs.existsSync(P.poe2) ? fs.readFileSync(P.poe2) : null
   fs.copyFileSync(outP2, P.poe2)
-  const t = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--test', 'tests/*.test.mjs'],
+  const t = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--test', '--test-reporter=tap', 'tests/*.test.mjs'],
     { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 })
   const summary = (t.stdout || '').split('\n').filter((l) => /^# (pass|fail)/.test(l)).join(' · ')
   if (t.status !== 0) {
@@ -289,7 +289,7 @@ log('5/5 writing + unit tests…')
 const targets = [[out.stat, P.stat], [out.props, P.props], [out.names, P.names], ...(CN ? [[out.propsCn, P.propsCn]] : [])]
 const backups = targets.map(([, dst]) => [dst, fs.readFileSync(dst)])
 for (const [src, dst] of targets) fs.copyFileSync(src, dst)
-const t = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--test', 'tests/*.test.mjs'],
+const t = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--test', '--test-reporter=tap', 'tests/*.test.mjs'],
   { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 })
 const summary = (t.stdout || '').split('\n').filter((l) => /^# (pass|fail)/.test(l)).join(' · ')
 if (t.status !== 0) {

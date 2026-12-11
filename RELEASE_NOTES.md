@@ -1,4 +1,24 @@
-# v4.2.1
+# v4.2.2
+
+## PoE
+- **修正快速篩選預設與結果卡 +/- 沒有反應**：官方市集網站改版後，點了不會加入篩選；現在已恢復，點好想要的詞綴後再按「搜尋」即可。
+- **市集新項目不再消失**：國際服新增、台服尚未更新的分類或通貨，會先以英文顯示，台服更新後自動變中文。
+
+## PoE2
+- **修正快速篩選預設與結果卡 +/- 沒有反應**：同 PoE。
+- **市集新項目不再消失**：例如 1.0.0 新增的物品分類或通貨，在台服更新前會先以英文顯示。
+
+> 💡 **線上資料**：二代 1.0.0 的中文化資料會陸續透過線上資料更新，不需更新擴充。
+
+---
+
+📦 [手動安裝教學（Chrome / Firefox）](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/INSTALL.md)  
+🔄 [跨裝置同步注意事項](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/SYNC.md)
+
+---
+
+<details>
+<summary>v4.2.1(前一版)</summary>
 
 ## PoE
 - **修正部分屬性搜尋失敗**：國際服市集篩選以下屬性時會出錯：
@@ -15,15 +35,13 @@
 ## PoE2
 - **簡體篩選器改用騰訊服官方用詞**：例「冰霜抗性 +#%」。結果卡片已先透過線上資料更新，現在篩選器也一致。
 
----
-
-📦 [手動安裝教學（Chrome / Firefox）](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/INSTALL.md)  
-🔄 [跨裝置同步注意事項](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/SYNC.md)
-
----
+</details>
 
 <details>
-<summary>v4.2.0(前一版)</summary>
+<summary>更早的版本(v4.2.0 以前)</summary>
+
+<details>
+<summary>v4.2.0</summary>
 
 ## 新增
 - **《流亡黯道 2》交易市集中文化**:PoE2市集(`/trade2`)現在也能中文化(繁體 / 簡體),在設定開啟「將市集一併中文化」即可,與一代共用同一個開關。
@@ -45,9 +63,6 @@
 > ℹ️ PoE2 的簡體中文目前是由繁體轉換而來;待騰訊服二代正式版本發布後,會再補上騰訊服的官方簡體用詞。
 
 </details>
-
-<details>
-<summary>更早的版本(v4.1.13 以前)</summary>
 
 <details>
 <summary>v4.1.13</summary>

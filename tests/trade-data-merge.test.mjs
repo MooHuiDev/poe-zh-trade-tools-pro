@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 
-import { appendMissingGroups } from "../lib/poe-zh-core/trade-data-merge.ts"
+import { appendMissingEntries, appendMissingGroups } from "../lib/poe-zh-core/trade-data-merge.ts"
 
 const ids = (arr) => arr.map((g) => g.id)
 
@@ -56,4 +56,63 @@ test("a Taiwan-only group (international removed it) is kept, harmlessly", () =>
 test("defensive: non-array inputs don't throw", () => {
   assert.deepEqual(appendMissingGroups([{ id: "a" }], null), [{ id: "a" }])
   assert.deepEqual(appendMissingGroups(null, [{ id: "b" }]), [{ id: "b" }])
+})
+
+// --- appendMissingEntries (static / filters) ---
+
+const twFilters = () => [
+  {
+    id: "type_filters",
+    title: "類別過濾",
+    filters: [
+      { id: "category", text: "道具分類", option: { options: [{ id: null, text: "任何" }, { id: "weapon.claw", text: "爪" }] } },
+      { id: "rarity", text: "物品稀有度", option: { options: [{ id: "rare", text: "稀有" }] } }
+    ]
+  }
+]
+
+test("filters: a new category option (Trap) is appended in English, Taiwan's options stay Chinese", () => {
+  const live = [
+    {
+      id: "type_filters",
+      title: "Type Filters",
+      filters: [
+        { id: "category", text: "Item Category", option: { options: [{ id: null, text: "Any" }, { id: "weapon.claw", text: "Claw" }, { id: "weapon.trap", text: "Trap" }] } },
+        { id: "rarity", text: "Item Rarity", option: { options: [{ id: "rare", text: "Rare" }] } },
+        { id: "ilvl", text: "Item Level" }
+      ]
+    }
+  ]
+  const tw = twFilters()
+  const out = appendMissingEntries(tw, live)
+  const cat = out[0].filters[0]
+  assert.equal(cat.text, "道具分類")
+  assert.deepEqual(cat.option.options.map((o) => o.text), ["任何", "爪", "Trap"])
+  assert.deepEqual(out[0].filters.map((f) => f.id), ["category", "rarity", "ilvl"])
+  assert.equal(out[0].title, "類別過濾")
+  assert.equal(tw[0].filters[0].option.options.length, 2) // input not mutated
+})
+
+test("filters: nothing missing → same Taiwan groups (no copies)", () => {
+  const tw = twFilters()
+  const live = [{ id: "type_filters", filters: [{ id: "category", option: { options: [{ id: "weapon.claw", text: "Claw" }] } }] }]
+  const out = appendMissingEntries(tw, live)
+  assert.equal(out[0], tw[0])
+})
+
+test("static: a new currency inside an existing group is appended; a new group too", () => {
+  const tw = [{ id: "Runes", label: "符文", entries: [{ id: "iron-rune", text: "鐵之符文" }] }]
+  const live = [
+    { id: "Runes", label: "Runes", entries: [{ id: "iron-rune", text: "Iron Rune" }, { id: "rune-of-liberation", text: "Rune of Liberation" }] },
+    { id: "SoulCores", label: "Soul Cores", entries: [{ id: "soul-core-of-vizoma", text: "Soul Core of Vizoma" }] }
+  ]
+  const out = appendMissingEntries(tw, live)
+  assert.deepEqual(out[0].entries.map((e) => e.text), ["鐵之符文", "Rune of Liberation"])
+  assert.equal(out[0].label, "符文")
+  assert.deepEqual(ids(out), ["Runes", "SoulCores"])
+})
+
+test("appendMissingEntries tolerates broken input", () => {
+  assert.deepEqual(appendMissingEntries(null, [{ id: "a" }]), [{ id: "a" }])
+  assert.deepEqual(appendMissingEntries([{ id: "a", entries: "x" }], [{ id: "a", entries: [{ id: 1 }] }]), [{ id: "a", entries: "x" }])
 })

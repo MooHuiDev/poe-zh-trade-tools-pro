@@ -1,5 +1,5 @@
 import { tradeHosts, isNativeChineseTradeSite } from "~/lib/config/trade-hosts"
-import { appendMissingGroups } from "~/lib/poe-zh-core/trade-data-merge"
+import { appendMissingEntries, appendMissingGroups } from "~/lib/poe-zh-core/trade-data-merge"
 import { POE2_LS } from "~/lib/poe-zh-core/poe2-keys"
 
 /**
@@ -64,7 +64,8 @@ export default defineContentScript({
 
     const translate = async (
       real: Response,
-      lsKey: string
+      lsKey: string,
+      endpoint: string
     ): Promise<Response> => {
       try {
         const arr = await awaitArray(lsKey)
@@ -77,7 +78,12 @@ export default defineContentScript({
         // catches up stays visible/searchable instead of disappearing. We never
         // touch Taiwan's own entries, so option-type stats stay Chinese (no
         // mixed output — the reason the earlier per-entry "merge" was dropped).
-        json.result = appendMissingGroups(arr, json.result)
+        // static / filters: also fill single entries Taiwan lacks inside a
+        // group it has (a new item class or currency before Taiwan updates).
+        json.result =
+          endpoint === "static" || endpoint === "filters"
+            ? appendMissingEntries(arr, json.result)
+            : appendMissingGroups(arr, json.result)
         return new Response(JSON.stringify(json), {
           status: real.status,
           statusText: real.statusText,
@@ -113,7 +119,7 @@ export default defineContentScript({
           const lsKey = m[1] === "2" ? EP_TO_LS2[m[2]] : EP_TO_LS[m[2]]
           return originalFetch
             .apply(this as typeof window, args)
-            .then((real) => (real && real.ok ? translate(real, lsKey) : real))
+            .then((real) => (real && real.ok ? translate(real, lsKey, m[2]) : real))
         }
       } catch {
         // fall through to the untouched request

@@ -791,7 +791,22 @@ export const initFilterPanel = () => {
     true
   )
 
-  const getGlobalApp = () => (window as any).app
+  // The trade site's app. Old builds exposed the root Vue instance as
+  // `window.app` ($store + save()). Since 2026-12 the site is plain Vue 3:
+  // `window.app` is just the <div id="app"> element, the Vuex store sits on
+  // `#trade.__vue_app__.config.globalProperties.$store` (same mutations:
+  // setStatFilter / removeStatFilter / pushStatGroup), and there is no save()
+  // method. The +/- buttons only add / remove filters; the user picks several
+  // and then presses the site's Search button (the long-standing behaviour), so
+  // no search is started here.
+  const getGlobalApp = (): any => {
+    const legacy = (window as any).app
+    if (legacy?.$store) return legacy
+    const store = (document.getElementById("trade") as any)?.__vue_app__
+      ?.config?.globalProperties?.$store
+    if (!store?.commit) return undefined
+    return { $store: store }
+  }
 
   // ---------- interactions ----------
 
@@ -817,10 +832,17 @@ export const initFilterPanel = () => {
     if (group && group.selectFilter) {
       group.selectFilter(newFilter)
     } else if (globalStore?.commit) {
-      globalStore.commit("pushStatGroup", {
-        type: filterType,
-        filters: [newFilter]
-      })
+      // Append to an existing group of the same type; only create one if none.
+      const stats = globalStore.state?.persistent?.stats
+      const gi = Array.isArray(stats)
+        ? stats.findIndex((g: any) => g?.type === filterType)
+        : -1
+      if (gi >= 0) globalStore.commit("setStatFilter", { group: gi, value: newFilter })
+      else
+        globalStore.commit("pushStatGroup", {
+          type: filterType,
+          filters: [newFilter]
+        })
     }
 
     if (getGlobalApp()?.save) {
