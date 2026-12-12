@@ -26,6 +26,7 @@ import About from "./pages/About.svelte";
   import { isPoe2TradeSite } from "../lib/config/trade-hosts";
   import type { BookmarksFolderStruct, BookmarksTradeStruct } from "../lib/types/bookmarks";
   import { onDestroy, onMount, tick } from "svelte";
+  import { getSidebarHidden, watchSidebarHidden } from "../lib/services/sidebar-visibility";
   
   const MINIMIZED_STORAGE_KEY = "layout-minimized";
   const WELCOME_SEEN_KEY = "layout-welcome-seen";
@@ -42,6 +43,11 @@ import About from "./pages/About.svelte";
   let currentPage: 'bookmarks' | 'bulk' | 'history' | 'about' | 'settings' = $state('bookmarks');
   let currentTradeVersion: "1" | "2" = $state(tradeLocationService.current.version);
   let isMinimized = $state(false);
+  // Popup button / keyboard shortcut (default Alt+Shift+Z,
+  // lib/services/sidebar-visibility.ts): hides the whole sidebar but keeps it
+  // mounted, so everything is still there when it comes back. Remembered.
+  let isHidden = $state(false);
+  let stopWatchingHidden: (() => void) | null = null;
   let isResizing = $state(false);
   let liveSidebarWidth: number | null = null;
   let loadedMinimizedStateKey: string | null = $state(null);
@@ -144,6 +150,7 @@ import About from "./pages/About.svelte";
     isMinimized = !isMinimized;
   };
 
+
   const loadMinimizedState = (storageKey: string) => {
     isMinimized = storageService.getLocalValue(storageKey) === "true";
     loadedMinimizedStateKey = storageKey;
@@ -159,7 +166,7 @@ import About from "./pages/About.svelte";
     const root = document.documentElement;
     root.style.setProperty(
       '--bt-sidebar-width',
-      isMinimized ? `${MINIMIZED_WIDTH}px` : `${getRenderedSidebarWidth()}px`
+      isMinimized || isHidden ? `${MINIMIZED_WIDTH}px` : `${getRenderedSidebarWidth()}px`
     );
   };
 
@@ -198,6 +205,10 @@ import About from "./pages/About.svelte";
   };
 
   onMount(async () => {
+    if (hasValidExtensionContext()) {
+      stopWatchingHidden = watchSidebarHidden((hidden) => { isHidden = hidden; });
+      void getSidebarHidden().then((hidden) => { isHidden = hidden; });
+    }
     await settings.load();
     void bookmarkSyncService.initUiMirror();
     tradeLocationService.startPolling();
@@ -361,6 +372,7 @@ import About from "./pages/About.svelte";
   };
 
   onDestroy(() => {
+    stopWatchingHidden?.();
     experimentalSettings.teardown();
     window.removeEventListener('mousemove', handleResizeMove);
     window.removeEventListener('mouseup', stopResize);
@@ -402,8 +414,9 @@ import About from "./pages/About.svelte";
       document.body.classList.toggle('is-side-right', isRight);
       document.body.classList.toggle('is-side-left', !isRight);
       document.documentElement.classList.toggle('bt-side-right', isRight);
-      document.body.classList.toggle('bt-sidebar-minimized', isMinimized);
-      document.documentElement.classList.toggle('bt-sidebar-minimized', isMinimized);
+      document.body.classList.toggle('bt-sidebar-minimized', isMinimized || isHidden);
+      document.documentElement.classList.toggle('bt-sidebar-minimized', isMinimized || isHidden);
+      document.documentElement.classList.toggle('bt-sidebar-hidden', isHidden);
       document.body.classList.toggle('bt-is-resizing-sidebar', isResizing);
 
       const hosts = document.querySelectorAll('#kroxitrade-root');
@@ -426,6 +439,7 @@ import About from "./pages/About.svelte";
 <div
   id="kroxitrade-container" 
   class:is-minimized={isMinimized} 
+  class:is-hidden={isHidden}
   class:side-right={$settings.sidebarSide === 'right'}
 >
   {#if !isMinimized}
@@ -615,7 +629,7 @@ import About from "./pages/About.svelte";
     onStepChange={handleOnboardingStepChange} />
 </div>
 
-{#if isMinimized}
+{#if isMinimized && !isHidden}
   <button 
     class="floating-restore-btn" 
     class:side-right={$settings.sidebarSide === 'right'}
@@ -660,6 +674,15 @@ import About from "./pages/About.svelte";
 }
 #kroxitrade-container.is-minimized {
   transform: translateX(-100%);
+}
+/* Hidden by the keyboard shortcut: off-screen and invisible, still mounted. */
+#kroxitrade-container.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(-100%);
+}
+#kroxitrade-container.side-right.is-hidden {
+  transform: translateX(100%);
 }
 
 .resize-handle {

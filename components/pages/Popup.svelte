@@ -5,10 +5,14 @@
   import hammerIcon from "lucide-static/icons/hammer.svg?raw"
   import packageSearchIcon from "lucide-static/icons/package-search.svg?raw"
   import searchIcon from "lucide-static/icons/search.svg?raw"
+  import panelIcon from "lucide-static/icons/panel-left.svg?raw"
+  import panelHiddenIcon from "lucide-static/icons/panel-left-close.svg?raw"
+  import keyboardIcon from "lucide-static/icons/keyboard.svg?raw"
   import { languageStore, setLanguage, translate, type AppLanguage } from "~lib/services/i18n"
   import { settings } from "~lib/services/settings"
   import SvgIcon from "~components/SvgIcon.svelte"
   import { hasPoe2SiteAccess, requestPoe2SiteAccess } from "~lib/services/poe2-site-access"
+  import { getSidebarHidden, getToggleSidebarShortcut, toggleSidebarHidden } from "~lib/services/sidebar-visibility"
 
   const tradeLinks: Array<{
     href: string
@@ -139,7 +143,17 @@
     const storedVisibility = await chrome.storage.local.get(SHORTCUTS_VISIBLE_KEY)
     showShortcuts = storedVisibility[SHORTCUTS_VISIBLE_KEY] === true
     poe2SiteAccess = await hasPoe2SiteAccess()
+    sidebarShortcut = await getToggleSidebarShortcut()
+    sidebarHidden = await getSidebarHidden()
   })
+
+  // Same action as the keyboard shortcut (lib/services/sidebar-visibility.ts);
+  // remembered, every open trade tab follows.
+  let sidebarShortcut = $state("")
+  let sidebarHidden = $state(false)
+  const toggleSidebar = async () => {
+    sidebarHidden = await toggleSidebarHidden()
+  }
 
   // pathofexile2.com is an optional permission (see poe2-site-access.ts).
   let poe2SiteAccess = $state<boolean | null>(null)
@@ -190,6 +204,52 @@
       {/if}
     </div>
   {/if}
+
+  <div class="sidebar-panel" class:is-hidden={sidebarHidden}>
+    <div class="sidebar-panel__row">
+      <span class="sidebar-panel__icon" aria-hidden="true">
+        <SvgIcon svg={sidebarHidden ? panelHiddenIcon : panelIcon} size={16} className="sidebar-svg" />
+      </span>
+      <div class="sidebar-panel__text">
+        <div class="sidebar-panel__title">{translate($languageStore, "popup.sidebar.title")}</div>
+        <div class="sidebar-panel__status">
+          {translate($languageStore, sidebarHidden ? "popup.sidebar.statusHidden" : "popup.sidebar.statusShown")}
+        </div>
+      </div>
+      <button
+        type="button"
+        class="sidebar-switch"
+        role="switch"
+        aria-checked={sidebarHidden}
+        aria-label={translate($languageStore, sidebarHidden ? "popup.sidebar.show" : "popup.sidebar.hide")}
+        title={translate($languageStore, sidebarHidden ? "popup.sidebar.show" : "popup.sidebar.hide")}
+        onclick={toggleSidebar}
+      >
+        <span class="sidebar-switch__knob"></span>
+      </button>
+    </div>
+    <div class="sidebar-panel__shortcut">
+      <span class="sidebar-panel__shortcut-icon" aria-hidden="true">
+        <SvgIcon svg={keyboardIcon} size={13} className="sidebar-svg" />
+      </span>
+      {#if sidebarShortcut}
+        <span class="sidebar-panel__keys">
+          {#each sidebarShortcut.split("+") as key, i}
+            {#if i > 0}<span class="sidebar-panel__plus">+</span>{/if}<kbd>{key}</kbd>
+          {/each}
+        </span>
+      {:else}
+        <span class="sidebar-panel__muted">
+          {translate($languageStore, "popup.sidebar.noShortcut")}
+          <a
+            class="sidebar-panel__help"
+            href="https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/docs/SHORTCUT.md"
+            target="_blank"
+            rel="noreferrer">{translate($languageStore, "popup.sidebar.howTo")}</a>
+        </span>
+      {/if}
+    </div>
+  </div>
 
   <div class="shortcut-panel" aria-label={translate($languageStore, "popup.shortcuts")}>
     <div class="section-header">
@@ -366,6 +426,163 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
     text-align: center;
+  }
+
+  .sidebar-panel {
+    margin: 10px 0;
+    padding: 10px 12px;
+    border: 1px solid rgba(188, 145, 77, 0.16);
+    background: linear-gradient(180deg, rgba(24, 21, 18, 0.94), rgba(14, 13, 12, 0.98));
+    display: grid;
+    gap: 8px;
+    transition: border-color 160ms ease;
+  }
+
+  .sidebar-panel.is-hidden {
+    border-color: rgba(214, 164, 82, 0.5);
+  }
+
+  .sidebar-panel__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sidebar-panel__icon {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgba(188, 145, 77, 0.2);
+    border-radius: 4px;
+    background: rgba(9, 8, 7, 0.6);
+    color: #d9c79f;
+  }
+
+  .sidebar-panel.is-hidden .sidebar-panel__icon {
+    color: #e6b464;
+    border-color: rgba(214, 164, 82, 0.45);
+  }
+
+  .sidebar-panel__text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .sidebar-panel__title {
+    color: #f1e1bf;
+    font-size: calc(12px * var(--bt-text-scale, 1));
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  .sidebar-panel__status {
+    margin-top: 2px;
+    color: #9c8b6e;
+    font-size: calc(10.5px * var(--bt-text-scale, 1));
+    line-height: 1.4;
+  }
+
+  .sidebar-panel.is-hidden .sidebar-panel__status {
+    color: #d9a07a;
+  }
+
+  .sidebar-switch {
+    flex: 0 0 auto;
+    position: relative;
+    width: 40px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid rgba(188, 145, 77, 0.35);
+    border-radius: 11px;
+    background: rgba(120, 82, 34, 0.55);
+    cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease;
+  }
+
+  .sidebar-switch[aria-checked="false"] {
+    background: rgba(40, 36, 31, 0.9);
+    border-color: rgba(188, 145, 77, 0.2);
+  }
+
+  .sidebar-switch:hover,
+  .sidebar-switch:focus-visible {
+    border-color: rgba(238, 199, 130, 0.6);
+    outline: none;
+  }
+
+  .sidebar-switch__knob {
+    position: absolute;
+    top: 2px;
+    left: 20px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #f1e1bf;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    transition: left 160ms ease, background 160ms ease;
+  }
+
+  .sidebar-switch[aria-checked="false"] .sidebar-switch__knob {
+    left: 2px;
+    background: #8a7a60;
+  }
+
+  .sidebar-panel__shortcut {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(188, 145, 77, 0.1);
+    color: #9c8b6e;
+    font-size: calc(10.5px * var(--bt-text-scale, 1));
+  }
+
+  .sidebar-panel__shortcut-icon {
+    display: flex;
+    color: #9c8b6e;
+  }
+
+  .sidebar-panel__keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .sidebar-panel__keys kbd {
+    padding: 1px 6px;
+    border: 1px solid rgba(188, 145, 77, 0.3);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    background: rgba(9, 8, 7, 0.7);
+    color: #f1e1bf;
+    font-family: inherit;
+    font-size: calc(10.5px * var(--bt-text-scale, 1));
+    line-height: 1.5;
+  }
+
+  .sidebar-panel__plus {
+    color: #6f624d;
+  }
+
+  .sidebar-panel__muted {
+    line-height: 1.45;
+  }
+
+  .sidebar-panel__help {
+    margin-left: 4px;
+    color: #e6b464;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    white-space: nowrap;
+  }
+
+  .sidebar-panel__help:hover,
+  .sidebar-panel__help:focus-visible {
+    color: #f6d394;
+    outline: none;
   }
 
   .shortcut-panel {

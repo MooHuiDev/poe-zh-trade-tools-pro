@@ -1,4 +1,23 @@
-# v4.2.3
+# v4.2.4
+
+## PoE
+- **一鍵隱藏側欄**：點擴充圖示，打開「側欄隱藏」開關，或按快捷鍵 **Alt+Shift+Z**（Mac 為 **Option+Shift+Z**），側欄就會整個隱藏、網頁恢復全寬；書籤、搜尋等內容都會保留，關掉開關或再按一次就回來。
+  - 隱藏狀態會記住，所有交易網站分頁一起套用，重新整理也維持隱藏
+  - 從舊版更新時，瀏覽器可能不會自動設定快捷鍵，請看下方「隱藏側欄與快捷鍵設定」
+
+## PoE2
+- **一鍵隱藏側欄**：同 PoE。
+
+---
+
+📦 [手動安裝教學（Chrome / Firefox）](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/docs/INSTALL.md)  
+🔄 [跨裝置同步注意事項](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/docs/SYNC.md)  
+⌨️ [隱藏側欄與快捷鍵設定](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/docs/SHORTCUT.md)
+
+---
+
+<details>
+<summary>v4.2.3(前一版)</summary>
 
 ## PoE
 - **網站儲存空間用量減半**：中文化的詞綴資料改為壓縮存放，市集網站的儲存空間用量約減少一半，避免空間不足。
@@ -14,15 +33,13 @@
 
 > 💡 **線上資料**：二代騰訊服 1.0.0 的簡體用詞（例「钙质碎片」「怒火」）已透過線上資料更新，不需更新擴充。
 
----
-
-📦 [手動安裝教學（Chrome / Firefox）](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/INSTALL.md)  
-🔄 [跨裝置同步注意事項](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/SYNC.md)
-
----
+</details>
 
 <details>
-<summary>v4.2.2(前一版)</summary>
+<summary>更早的版本(v4.2.2 以前)</summary>
+
+<details>
+<summary>v4.2.2</summary>
 
 ## PoE
 - **修正快速篩選預設與結果卡 +/- 沒有反應**：官方市集網站改版後，點了不會加入篩選；現在已恢復，點好想要的詞綴後再按「搜尋」即可。
@@ -35,9 +52,6 @@
 > 💡 **線上資料**：二代 1.0.0 的中文化資料會陸續透過線上資料更新，不需更新擴充。
 
 </details>
-
-<details>
-<summary>更早的版本(v4.2.1 以前)</summary>
 
 <details>
 <summary>v4.2.1</summary>

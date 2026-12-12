@@ -1,7 +1,7 @@
 {
   "name": "poe-zh-trade-tools-pro",
   "displayName": "Poe Zh Trade Tools Pro",
-  "version": "4.2.3",
+  "version": "4.2.4",
   "packageManager": "pnpm@11.3.0",
   "license": "MIT",
   "description": "Traditional/Simplified Chinese localization plus bookmarks, history and result tools for the Path of Exile trade site.",

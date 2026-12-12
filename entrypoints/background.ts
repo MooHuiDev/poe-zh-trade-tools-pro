@@ -12,6 +12,7 @@ import {
   syncPoe2SiteScripts,
   watchPoe2SiteTabs
 } from "~/lib/services/poe2-site-access"
+import { TOGGLE_SIDEBAR_COMMAND, toggleSidebarHidden } from "~/lib/services/sidebar-visibility"
 
 export default defineBackground({
   type: "module",
@@ -43,6 +44,11 @@ export default defineBackground({
     chrome.permissions.onRemoved.addListener(() => {
       void syncPoe2SiteScripts()
       void markOpenPoe2SiteTabs()
+    })
+    // Keyboard shortcut (default Alt+Shift+Z): hide / show the sidebar in every
+    // trade tab (remembered; lib/services/sidebar-visibility.ts).
+    chrome.commands?.onCommand.addListener((command) => {
+      if (command === TOGGLE_SIDEBAR_COMMAND) void toggleSidebarHidden()
     })
     // On install/reload/update, force fresh fetches.
     chrome.runtime.onInstalled.addListener(() => {

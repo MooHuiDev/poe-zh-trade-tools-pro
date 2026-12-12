@@ -49,8 +49,8 @@ export default defineConfig({
   },
   manifest: (env) => ({
     name: "Poe Zh Trade Tools Pro",
-    version: "4.2.3",
-    version_name: "4.2.3",
+    version: "4.2.4",
+    version_name: "4.2.4",
     ...(env.browser === "chrome" && includeChromeKey
       ? { key: CHROME_MANIFEST_KEY }
       : {}),
@@ -74,6 +74,16 @@ export default defineConfig({
     action: {
       default_title: "Poe Zh Trade Tools Pro",
       default_icon: iconMap
+    },
+    // One-key hide/show of the trade-page sidebar (it stays mounted, so all
+    // state comes back). Not a permission. Users can rebind it in
+    // chrome://extensions/shortcuts or Firefox's "Manage Extension Shortcuts".
+    // On a Mac keyboard Alt is Option.
+    commands: {
+      "toggle-sidebar": {
+        suggested_key: { default: "Alt+Shift+Z" },
+        description: "Hide / show the trade sidebar (隱藏 / 顯示側欄)"
+      }
     },
     // Firefox (AMO / about:debugging). strict_min_version 128 because three
     // content scripts use `world: "MAIN"`, which Firefox only supports from 128.
