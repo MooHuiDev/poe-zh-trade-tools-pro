@@ -219,6 +219,11 @@ export default defineContentScript({
         if (gs && name && hasChinese(name)) node.nodeValue = raw.replace(trimmed, `${gs[1]} ${s("級")} ${name}`)
         return
       }
+      // Keyword links inside a mod line ("7% increased <Energy Shield>") belong
+      // to zh-results, which translates the whole line. Translating the keyword
+      // here first leaves "7% increased 能量护盾": the line then has Chinese and
+      // zh-results skips it (seen in 简中, whose item map has "Energy Shield").
+      if (node.parentElement?.closest?.(".item-mod .keyword")) return
       // Item with quality but no affixes: "Superior Bismuth Flask" -> 精良的 灰岩藥劑
       // (ClientStrings QualityItem "Superior {0}" -> "精良的 {0}", same in the
       // Taiwan, 騰訊服 and PoE2 clients). Checked before the magic-name rule, or

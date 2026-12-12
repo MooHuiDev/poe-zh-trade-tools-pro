@@ -47,13 +47,18 @@ export type TradeRealm = "intl" | "tw"
 
 // POE2 trade uses a different stat/item set than POE1, and our localization data
 // comes from the POE1 (pathofexile.tw) APIs — so localization is not offered on
-// POE2. Detected by the "/trade2" path or the dedicated POE2 host.
+// POE2. Detected by the "/trade2" path or a dedicated POE2 host
+// (pathofexile2.com uses "/trade" for POE2).
+// pathofexile2.com (PoE2 1.0.0 trade site: /trade/... pages, /api/trade/...)
+// is NOT in the lists above: it is an optional permission and its scripts are
+// registered at runtime (lib/services/poe2-site-access.ts).
+export const POE2_TRADE_HOSTS = new Set(["poe2.kakaogames.com", "pathofexile2.com"])
+export const isPoe2TradeLocation = (hostname: string, pathname: string): boolean =>
+  pathname.startsWith("/trade2") || POE2_TRADE_HOSTS.has(hostname)
+
 export const isPoe2TradeSite = (): boolean => {
   try {
-    return (
-      location.pathname.startsWith("/trade2") ||
-      location.hostname === "poe2.kakaogames.com"
-    )
+    return isPoe2TradeLocation(location.hostname, location.pathname)
   } catch {
     return false
   }

@@ -6,6 +6,7 @@ import {
 } from "~/lib/utilities/buyout-currency"
 import { translate, type AppLanguage } from "~/lib/services/i18n"
 import { LS_PREFIX, nsEvent, readNsLocal } from "~/lib/config/namespace"
+import { isPoe2TradeSite } from "~/lib/config/trade-hosts"
 
 export const initFilterPanel = () => {
   if ((window as any).__KROX_STARTED__) {
@@ -570,10 +571,10 @@ export const initFilterPanel = () => {
 
     const pane = document.querySelector<HTMLElement>(".search-advanced-pane.brown")
     const existing = pane?.querySelector('[data-krox-filter-presets="true"]')
-    const storageKey = window.location.pathname.startsWith("/trade2/")
+    const storageKey = isPoe2TradeSite()
       ? "quick-filters-visible-poe2"
       : "quick-filters-visible-poe1"
-    const placementKey = window.location.pathname.startsWith("/trade2/")
+    const placementKey = isPoe2TradeSite()
       ? "quick-filters-placement-poe2"
       : "quick-filters-placement-poe1"
 
@@ -802,8 +803,10 @@ export const initFilterPanel = () => {
   const getGlobalApp = (): any => {
     const legacy = (window as any).app
     if (legacy?.$store) return legacy
-    const store = (document.getElementById("trade") as any)?.__vue_app__
-      ?.config?.globalProperties?.$store
+    // www.pathofexile.com mounts the app on #trade, pathofexile2.com on #app.
+    const root = (document.getElementById("trade") ||
+      document.getElementById("app")) as any
+    const store = root?.__vue_app__?.config?.globalProperties?.$store
     if (!store?.commit) return undefined
     return { $store: store }
   }

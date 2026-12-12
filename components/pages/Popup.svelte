@@ -8,6 +8,7 @@
   import { languageStore, setLanguage, translate, type AppLanguage } from "~lib/services/i18n"
   import { settings } from "~lib/services/settings"
   import SvgIcon from "~components/SvgIcon.svelte"
+  import { hasPoe2SiteAccess, requestPoe2SiteAccess } from "~lib/services/poe2-site-access"
 
   const tradeLinks: Array<{
     href: string
@@ -137,7 +138,19 @@
     setLanguage(($settings.language || "en") as AppLanguage)
     const storedVisibility = await chrome.storage.local.get(SHORTCUTS_VISIBLE_KEY)
     showShortcuts = storedVisibility[SHORTCUTS_VISIBLE_KEY] === true
+    poe2SiteAccess = await hasPoe2SiteAccess()
   })
+
+  // pathofexile2.com is an optional permission (see poe2-site-access.ts).
+  let poe2SiteAccess = $state<boolean | null>(null)
+  let poe2SiteDenied = $state(false)
+  const allowPoe2Site = async () => {
+    const granted = await requestPoe2SiteAccess()
+    poe2SiteAccess = granted
+    poe2SiteDenied = !granted
+    // The background registers the scripts and reloads open pathofexile2.com
+    // tabs on permissions.onAdded (this popup may already be closed by then).
+  }
 
   const toggleShortcuts = async () => {
     showShortcuts = !showShortcuts
@@ -164,6 +177,19 @@
       </a>
     {/each}
   </div>
+
+  {#if poe2SiteAccess === false}
+    <div class="site-access">
+      <div class="section-title">{translate($languageStore, "popup.poe2Site.title")}</div>
+      <p>{translate($languageStore, "popup.poe2Site.note")}</p>
+      <button type="button" class="site-access__button" onclick={allowPoe2Site}>
+        {translate($languageStore, "popup.poe2Site.enable")}
+      </button>
+      {#if poe2SiteDenied}
+        <p class="site-access__denied">{translate($languageStore, "popup.poe2Site.denied")}</p>
+      {/if}
+    </div>
+  {/if}
 
   <div class="shortcut-panel" aria-label={translate($languageStore, "popup.shortcuts")}>
     <div class="section-header">
@@ -239,6 +265,34 @@
   .popup-shell {
     padding: 14px;
     box-sizing: border-box;
+  }
+
+  .site-access {
+    margin: 10px 0;
+    padding: 10px 12px;
+    border: 1px solid rgba(214, 164, 82, 0.45);
+    background: linear-gradient(180deg, rgba(40, 30, 18, 0.92), rgba(16, 13, 10, 0.96));
+    display: grid;
+    gap: 6px;
+  }
+
+  .site-access__button {
+    justify-self: start;
+    padding: 5px 12px;
+    border: 1px solid rgba(214, 164, 82, 0.7);
+    background: rgba(120, 82, 34, 0.45);
+    color: #f6e3bd;
+    font: inherit;
+    font-size: calc(12px * var(--bt-text-scale, 1));
+    cursor: pointer;
+  }
+
+  .site-access__button:hover {
+    background: rgba(150, 104, 44, 0.6);
+  }
+
+  .site-access__denied {
+    color: #d9a07a;
   }
 
   .hero {

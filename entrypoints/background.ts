@@ -1,7 +1,17 @@
 import { registerBackgroundHandlers } from "~/lib/background"
+import { ext } from "~/lib/utilities/ext-api"
 import { bookmarkSyncService } from "~/lib/services/bookmarks-sync"
 import { buildAndStoreZhItemMap } from "~/lib/poe-zh-supplement/build-item-map"
 import { refreshTradeData, refreshTradeData2 } from "~/lib/poe-zh-core/trade-data"
+import {
+  clearPoe2SiteBadges,
+  hasPoe2SiteAccess,
+  markOpenPoe2SiteTabs,
+  POE2_SITE_ORIGIN,
+  reloadPoe2SiteTabs,
+  syncPoe2SiteScripts,
+  watchPoe2SiteTabs
+} from "~/lib/services/poe2-site-access"
 
 export default defineBackground({
   type: "module",
@@ -17,6 +27,23 @@ export default defineBackground({
     refreshTradeData2()
     // Item-name map (bases via official APIs; unique names from bundled dict).
     buildAndStoreZhItemMap()
+    // pathofexile2.com (optional permission): register our scripts there when
+    // allowed, drop them when the user takes the permission away.
+    void syncPoe2SiteScripts()
+    watchPoe2SiteTabs()
+    // The popup closes while Chrome shows the permission prompt, so the open
+    // pathofexile2.com tabs are reloaded from here once the scripts are in.
+    chrome.permissions.onAdded.addListener((p) => {
+      void syncPoe2SiteScripts().then(() => {
+        if (!p.origins?.includes(POE2_SITE_ORIGIN)) return
+        void clearPoe2SiteBadges()
+        void reloadPoe2SiteTabs()
+      })
+    })
+    chrome.permissions.onRemoved.addListener(() => {
+      void syncPoe2SiteScripts()
+      void markOpenPoe2SiteTabs()
+    })
     // On install/reload/update, force fresh fetches.
     chrome.runtime.onInstalled.addListener(() => {
       refreshTradeData(true)
@@ -27,6 +54,23 @@ export default defineBackground({
     // latest translation data (e.g. right after a game patch) before the page
     // reloads and re-injects it.
     chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
+      if (
+        request &&
+        typeof request === "object" &&
+        (request as { type?: string }).type === "poe2site:status"
+      ) {
+        hasPoe2SiteAccess().then((granted) => sendResponse({ granted }))
+        return true
+      }
+      if (
+        request &&
+        typeof request === "object" &&
+        (request as { type?: string }).type === "poe2site:openGrant"
+      ) {
+        // The popup page in a tab: its "allow" button asks for the permission.
+        void ext.tabs.create({ url: ext.runtime.getURL("/popup.html") })
+        return false
+      }
       if (
         request &&
         typeof request === "object" &&

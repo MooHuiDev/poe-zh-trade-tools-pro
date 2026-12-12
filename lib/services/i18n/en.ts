@@ -34,6 +34,9 @@ export const englishTranslations: Record<string, TranslationValue> = {
   "layout.versionNoticeEyebrow": "New Version",
   "layout.versionNoticeMessage": ({ version }) =>
     `Poe Zh Trade Tools Pro was updated to ${version}.`,
+  "notice.poe2SiteEyebrow": "New PoE 2 trade site",
+  "notice.poe2SiteMessage": "The official trade site pathofexile2.com is live. Allow it and the extension works there too.",
+  "notice.poe2SiteAllow": "Allow",
   "notice.dataUpdateEyebrow": "Localization update",
   "notice.localizationDataUpdated": ({ version, note }) =>
     `Localization data updated to ${version}${note ? ` — ${note}` : ""}.`,
@@ -196,6 +199,10 @@ export const englishTranslations: Record<string, TranslationValue> = {
   "popup.trade2": "PoE 2 Trade",
   "popup.trade1Alt": "Path of Exile Trade",
   "popup.trade2Alt": "Path of Exile 2 Trade",
+  "popup.poe2Site.title": "New PoE 2 trade site",
+  "popup.poe2Site.note": "pathofexile2.com/trade needs your permission before the extension can work there.",
+  "popup.poe2Site.enable": "Allow pathofexile2.com",
+  "popup.poe2Site.denied": "Not allowed. You can try again any time.",
   "popup.shortcuts": "External links",
   "popup.shortcuts.poe1": "Path of Exile 1",
   "popup.shortcuts.poe2": "Path of Exile 2",

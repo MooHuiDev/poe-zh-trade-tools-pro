@@ -1,6 +1,7 @@
-import { tradeHosts, isNativeChineseTradeSite } from "~/lib/config/trade-hosts"
+import { tradeHosts, isNativeChineseTradeSite, isPoe2TradeSite } from "~/lib/config/trade-hosts"
 import { appendMissingEntries, appendMissingGroups } from "~/lib/poe-zh-core/trade-data-merge"
 import { POE2_LS } from "~/lib/poe-zh-core/poe2-keys"
+import { PACKED_STATS_KEYS, unpackJson } from "~/lib/poe-zh-core/ls-pack"
 
 /**
  * Trade-data API translator (MAIN world).
@@ -32,7 +33,8 @@ export default defineContentScript({
       filters: "lscache-tradefilters",
       items: "lscache-tradeitems"
     }
-    // POE2 (/api/trade2/data/*) reads its own keys (see poe2-keys.ts).
+    // POE2 (/api/trade2/data/*, or /api/trade/data/* on pathofexile2.com)
+    // reads its own keys (see poe2-keys.ts).
     const EP_TO_LS2: Record<string, string> = POE2_LS
     const matchEndpoint = (url: string) =>
       url.match(/\/api\/trade(2?)\/data\/(stats|static|filters|items)(?:$|[/?])/)
@@ -48,15 +50,32 @@ export default defineContentScript({
       }
     }
 
-    // zh-core (isolated world) fills lscache-* asynchronously at document_start;
-    // give it a short window to land before falling back to the English data.
+    // Stats tables are stored compressed under their own key (ls-pack.ts);
+    // an older plain copy is still accepted until zh-core replaces it.
+    const readAny = async (lsKey: string): Promise<unknown[] | null> => {
+      const gzKey = PACKED_STATS_KEYS[lsKey]
+      const raw = gzKey ? localStorage.getItem(gzKey) : null
+      if (raw) {
+        try {
+          const val = await unpackJson(raw)
+          if (Array.isArray(val) && val.length > 0) return val
+        } catch {
+          // damaged / unsupported: fall back below
+        }
+      }
+      return readArray(lsKey)
+    }
+
+    // zh-core (isolated world) fills these asynchronously at document_start
+    // (the first compression takes a moment); give it a short window to land
+    // before falling back to the English data.
     const awaitArray = async (lsKey: string): Promise<unknown[] | null> => {
-      let arr = readArray(lsKey)
+      let arr = await readAny(lsKey)
       if (arr) return arr
-      const deadline = Date.now() + 1500
+      const deadline = Date.now() + 3000
       while (Date.now() < deadline) {
         await new Promise((resolve) => setTimeout(resolve, 60))
-        arr = readArray(lsKey)
+        arr = await readAny(lsKey)
         if (arr) return arr
       }
       return null
@@ -116,7 +135,7 @@ export default defineContentScript({
         ).toUpperCase()
         const m = url ? matchEndpoint(url) : null
         if (m && method === "GET") {
-          const lsKey = m[1] === "2" ? EP_TO_LS2[m[2]] : EP_TO_LS[m[2]]
+          const lsKey = m[1] === "2" || isPoe2TradeSite() ? EP_TO_LS2[m[2]] : EP_TO_LS[m[2]]
           return originalFetch
             .apply(this as typeof window, args)
             .then((real) => (real && real.ok ? translate(real, lsKey, m[2]) : real))

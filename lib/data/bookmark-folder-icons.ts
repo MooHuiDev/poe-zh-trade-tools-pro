@@ -67,6 +67,12 @@ import iconPoe2Warbringer from "../../assets/images/bookmark-folder/poe2/ascenda
 import iconPoe2Waystone from "../../assets/images/bookmark-folder/poe2/currencies/waystone.webp"
 import iconPoe2Wisdom from "../../assets/images/bookmark-folder/poe2/currencies/wisdom.webp"
 import iconPoe2WitchHunter from "../../assets/images/bookmark-folder/poe2/ascendancies/witch-hunter.webp"
+import iconPoe2MasterAtArms from "../../assets/images/bookmark-folder/poe2/ascendancies/master-at-arms.webp"
+import iconPoe2Knight from "../../assets/images/bookmark-folder/poe2/ascendancies/knight.webp"
+import iconPoe2Oracle from "../../assets/images/bookmark-folder/poe2/ascendancies/oracle.webp"
+import iconPoe2Shaman from "../../assets/images/bookmark-folder/poe2/ascendancies/shaman.webp"
+import iconPoe2Assassin from "../../assets/images/bookmark-folder/poe2/ascendancies/assassin.webp"
+import iconPoe2Infiltrator from "../../assets/images/bookmark-folder/poe2/ascendancies/infiltrator.webp"
 import type { TradeSiteVersion } from "../types/trade-location"
 
 export type BookmarkFolderIconCategory = "currency" | "ascendancy"
@@ -150,7 +156,13 @@ export const bookmarkFolderIconMap = new Map<string, string>([
   ["poe2-warbringer", iconPoe2Warbringer],
   ["poe2-waystone", iconPoe2Waystone],
   ["poe2-wisdom", iconPoe2Wisdom],
-  ["poe2-witch-hunter", iconPoe2WitchHunter]
+  ["poe2-witch-hunter", iconPoe2WitchHunter],
+  ["poe2-master-at-arms", iconPoe2MasterAtArms],
+  ["poe2-knight", iconPoe2Knight],
+  ["poe2-oracle", iconPoe2Oracle],
+  ["poe2-shaman", iconPoe2Shaman],
+  ["poe2-assassin", iconPoe2Assassin],
+  ["poe2-infiltrator", iconPoe2Infiltrator]
 ])
 
 // Ascendancies are ordered so each base class forms one column in the picker,
@@ -567,6 +579,60 @@ export const bookmarkFolderIconOptions: BookmarkFolderIconOption[] = [
     category: "ascendancy",
     characterClass: "Huntress",
     url: iconPoe2SpiritWalker
+  },
+
+  // Duelist (PoE2 1.0.0)
+  {
+    id: "poe2-master-at-arms",
+    label: "Master at Arms",
+    version: "2",
+    category: "ascendancy",
+    characterClass: "Duelist",
+    url: iconPoe2MasterAtArms
+  },
+  {
+    id: "poe2-knight",
+    label: "Knight",
+    version: "2",
+    category: "ascendancy",
+    characterClass: "Duelist",
+    url: iconPoe2Knight
+  },
+
+  // Druid (PoE2 1.0.0)
+  {
+    id: "poe2-oracle",
+    label: "Oracle",
+    version: "2",
+    category: "ascendancy",
+    characterClass: "Druid",
+    url: iconPoe2Oracle
+  },
+  {
+    id: "poe2-shaman",
+    label: "Shaman",
+    version: "2",
+    category: "ascendancy",
+    characterClass: "Druid",
+    url: iconPoe2Shaman
+  },
+
+  // Shadow (PoE2 1.0.0)
+  {
+    id: "poe2-assassin",
+    label: "Assassin",
+    version: "2",
+    category: "ascendancy",
+    characterClass: "Shadow",
+    url: iconPoe2Assassin
+  },
+  {
+    id: "poe2-infiltrator",
+    label: "Infiltrator",
+    version: "2",
+    category: "ascendancy",
+    characterClass: "Shadow",
+    url: iconPoe2Infiltrator
   }
 ]
 

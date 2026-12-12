@@ -34,6 +34,9 @@ export const traditionalChineseTranslations: Record<string, TranslationValue> = 
   "layout.versionNoticeEyebrow": "新版本",
   "layout.versionNoticeMessage": ({ version }) =>
     `Poe Zh Trade Tools Pro 已更新至 ${version}。`,
+  "notice.poe2SiteEyebrow": "PoE 2 新交易網站",
+  "notice.poe2SiteMessage": "官方新交易網站 pathofexile2.com 已上線，允許後擴充也能在那裡使用。",
+  "notice.poe2SiteAllow": "允許",
   "notice.dataUpdateEyebrow": "中文化更新",
   "notice.localizationDataUpdated": ({ version, note }) =>
     `中文化資料已更新至 ${version}${note ? `（${note}）` : ""}。`,
@@ -171,6 +174,10 @@ export const traditionalChineseTranslations: Record<string, TranslationValue> = 
   "popup.trade2": "PoE 2 交易",
   "popup.trade1Alt": "流亡黯道交易",
   "popup.trade2Alt": "流亡黯道 2 交易",
+  "popup.poe2Site.title": "PoE 2 新交易網站",
+  "popup.poe2Site.note": "pathofexile2.com/trade 需要你允許，擴充才能在那裡運作。",
+  "popup.poe2Site.enable": "允許 pathofexile2.com",
+  "popup.poe2Site.denied": "尚未允許，可以隨時再按一次。",
   "popup.shortcuts": "外部連結",
   "popup.shortcuts.poe1": "流亡黯道 1",
   "popup.shortcuts.poe2": "流亡黯道 2",

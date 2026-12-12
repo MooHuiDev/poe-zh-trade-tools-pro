@@ -1,4 +1,4 @@
-import { tradeHosts } from "~/lib/config/trade-hosts"
+import { tradeHosts, isPoe2TradeSite } from "~/lib/config/trade-hosts"
 
 /**
  * "Fuzzy search by default (~)" — setting reader + prefixer.
@@ -25,7 +25,7 @@ export default defineContentScript({
   main() {
     let enabled = true // default on until the setting is read
 
-    const settingsKey = location.pathname.startsWith("/trade2")
+    const settingsKey = isPoe2TradeSite()
       ? "app-settings-poe2"
       : "app-settings-poe1"
 

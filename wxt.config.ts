@@ -49,14 +49,17 @@ export default defineConfig({
   },
   manifest: (env) => ({
     name: "Poe Zh Trade Tools Pro",
-    version: "4.2.2",
-    version_name: "4.2.2",
+    version: "4.2.3",
+    version_name: "4.2.3",
     ...(env.browser === "chrome" && includeChromeKey
       ? { key: CHROME_MANIFEST_KEY }
       : {}),
     description:
       "Traditional/Simplified Chinese localization plus bookmarks, history and result tools for the Path of Exile trade site.",
-    permissions: ["storage", "tabs", "unlimitedStorage"],
+    permissions: ["storage", "tabs", "unlimitedStorage", "scripting"],
+    // PoE2 1.0.0 trade site: asked for from the popup, so existing users are
+    // not disabled by a new required permission (lib/services/poe2-site-access.ts).
+    optional_host_permissions: ["https://pathofexile2.com/*"],
     host_permissions: [
       ...tradeHostPermissions,
       "https://poe.ninja/*",
@@ -101,5 +104,15 @@ export default defineConfig({
         "~lib": resolve(__dirname, "lib")
       }
     }
-  })
+  }),
+  hooks: {
+    // WXT adds the matches of runtime-registered content scripts to
+    // host_permissions. pathofexile2.com must stay OPTIONAL only (a new required
+    // host would disable the extension on update until users re-approve).
+    "build:manifestGenerated": (_wxt, manifest) => {
+      const optional = new Set(manifest.optional_host_permissions ?? [])
+      if (manifest.host_permissions)
+        manifest.host_permissions = manifest.host_permissions.filter((h: string) => !optional.has(h))
+    }
+  }
 })

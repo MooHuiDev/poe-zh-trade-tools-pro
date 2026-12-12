@@ -1,6 +1,6 @@
 # Privacy Policy — Poe Zh Trade Tools Pro
 
-_Last updated: 2026-08-07_
+_Last updated: 2026-12-12_
 
 **Languages:** [English](#english) · [正體中文](#正體中文)
 
@@ -55,6 +55,8 @@ sources, from within your browser:
 
 - **pathofexile.com** (and its regional subdomains) — the trade pages the
   Extension enhances.
+- **pathofexile2.com** — the official Path of Exile 2 trade site. **Optional:**
+  the Extension runs there only after you click "Allow" in its popup.
 - **pathofexile.tw** — official Traditional-Chinese trade metadata used to
   translate the trade site.
 - **poe.ninja** — public currency exchange rates, used for the optional
@@ -118,6 +120,7 @@ Poe Zh Trade Tools Pro(「本擴充」)是官方《流亡黯道》交易網站�
 為了運作,本擴充會在你的瀏覽器內,直接從下列官方 / 公開來源讀取資料:
 
 - **pathofexile.com**(及其區域子網域)— 本擴充所強化的交易頁面。
+- **pathofexile2.com** — 《流亡黯道 2》官方新交易網站。**選用**:只有在你於擴充彈出視窗按「允許」後,本擴充才會在該網站運作。
 - **pathofexile.tw** — 用於翻譯交易站的官方繁體中文交易中繼資料。
 - **poe.ninja** — 公開的通貨匯率,供選配的「等值定價」功能使用。
 - **raw.githubusercontent.com** — 維護者本人的公開 GitHub,用於取得最新的中文物品名稱字典。

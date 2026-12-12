@@ -304,7 +304,30 @@ export default defineContentScript({
       if (trail) frag.appendChild(document.createTextNode(trail))
       span.replaceChildren(frag)
     }
+    // pathofexile2.com (no Chinese site catalog there) shows labels with the
+    // game's keyword links inside: `<span><span class="keyword">Critical
+    // Hit</span> Chance</span>`. Translate the whole label ("Critical Hit
+    // Chance" -> 暴擊率) and keep it inside the keyword span so its tooltip
+    // stays; otherwise the pieces would be translated one by one ("物理 傷害").
+    const translateKeywordLabels = (el: HTMLElement) => {
+      el.querySelectorAll<HTMLElement>(".keyword").forEach((kw) => {
+        const label = kw.parentElement
+        if (!label || label === el) return
+        const nodes = Array.from(label.childNodes)
+        const plain = nodes.every(
+          (n) => n.nodeType === Node.TEXT_NODE || (n as Element).classList?.contains("keyword")
+        )
+        if (!plain) return
+        const en = (label.textContent || "").replace(/\s+/g, " ").trim()
+        if (!/[A-Za-z]/.test(en) || hasChinese(en)) return
+        const zh = PROPS[en]
+        if (!zh || !hasChinese(zh)) return
+        kw.textContent = zh
+        label.replaceChildren(kw)
+      })
+    }
     const translateProperty = (el: HTMLElement) => {
+      translateKeywordLabels(el)
       el.querySelectorAll<HTMLElement>("span").forEach(translatePropertySpan)
     }
 

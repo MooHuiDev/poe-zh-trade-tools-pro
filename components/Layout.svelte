@@ -66,6 +66,10 @@ import About from "./pages/About.svelte";
   let isDevBuild = $state(import.meta.env.DEV);
   let showVersionNotice = $state(false);
   let showDataNotice = $state(false);
+  // PoE2 1.0.0 trade site (pathofexile2.com) is an optional permission: on the
+  // international /trade2 page, tell users it can be allowed (once, until closed).
+  const POE2_SITE_NOTICE_KEY = "poe2-site-notice-dismissed";
+  let showPoe2SiteNotice = $state(false);
   let dataNoticeVersion = $state("");
   let dataNoticeNote = $state("");
 
@@ -214,6 +218,21 @@ import About from "./pages/About.svelte";
         storageService.setLocalValue(VERSION_NOTICE_SEEN_KEY, appVersion);
       }
     }
+    if (
+      hasValidExtensionContext() &&
+      isPoe2TradeSite() &&
+      /(^|\.)pathofexile\.com$/.test(location.hostname) &&
+      !storageService.getLocalValue(POE2_SITE_NOTICE_KEY)
+    ) {
+      try {
+        chrome.runtime.sendMessage({ type: "poe2site:status" }, (res) => {
+          if (chrome.runtime.lastError) return;
+          if (res && res.granted === false) showPoe2SiteNotice = true;
+        });
+      } catch {
+        // extension reloaded
+      }
+    }
     // Localization-data update reminder. The translation dictionaries are
     // re-fetched in the background (~every 8h); `zhDataVersion` reflects the
     // dictionaries' version. When it changes, show a one-time toast so users know
@@ -278,6 +297,18 @@ import About from "./pages/About.svelte";
     showVersionNotice = false;
     if (appVersion !== "dev") {
       storageService.setLocalValue(VERSION_NOTICE_SEEN_KEY, appVersion);
+    }
+  };
+
+  const dismissPoe2SiteNotice = () => {
+    showPoe2SiteNotice = false;
+    storageService.setLocalValue(POE2_SITE_NOTICE_KEY, "1");
+  };
+  const openPoe2SiteGrant = () => {
+    try {
+      chrome.runtime.sendMessage({ type: "poe2site:openGrant" });
+    } catch {
+      // extension reloaded
     }
   };
 
@@ -439,6 +470,30 @@ import About from "./pages/About.svelte";
         class="version-notice__close"
         aria-label={translate($languageStore, "layout.versionNoticeClose")}
         onclick={dismissVersionNotice}
+      >
+        ×
+      </button>
+    </div>
+  {/if}
+
+  {#if showPoe2SiteNotice}
+    <div class="version-notice" role="status" aria-live="polite">
+      <div class="version-notice__copy">
+        <span class="version-notice__eyebrow">
+          {translate($languageStore, "notice.poe2SiteEyebrow")}
+        </span>
+        <p class="version-notice__text">
+          {translate($languageStore, "notice.poe2SiteMessage")}
+        </p>
+      </div>
+      <button type="button" class="version-notice__open" onclick={openPoe2SiteGrant}>
+        {translate($languageStore, "notice.poe2SiteAllow")}
+      </button>
+      <button
+        type="button"
+        class="version-notice__close"
+        aria-label={translate($languageStore, "layout.versionNoticeClose")}
+        onclick={dismissPoe2SiteNotice}
       >
         ×
       </button>

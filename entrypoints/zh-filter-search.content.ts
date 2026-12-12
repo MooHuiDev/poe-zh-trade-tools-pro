@@ -1,4 +1,4 @@
-import { tradeHosts } from "~/lib/config/trade-hosts"
+import { tradeHosts, isPoe2TradeSite } from "~/lib/config/trade-hosts"
 import { augmentFilteredOptions } from "~/lib/poe-zh-core/filter-search-augment"
 import { POE2_LS } from "~/lib/poe-zh-core/poe2-keys"
 
@@ -51,7 +51,7 @@ export default defineContentScript({
       let ti: unknown
       try {
         // POE2 pages read the POE2 item list (own key, same origin as POE1).
-        const itemsKey = location.pathname.startsWith("/trade2") ? POE2_LS.items : "lscache-tradeitems"
+        const itemsKey = isPoe2TradeSite() ? POE2_LS.items : "lscache-tradeitems"
         ti = JSON.parse(localStorage.getItem(itemsKey) || "[]")
       } catch {
         return

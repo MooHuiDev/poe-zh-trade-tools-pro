@@ -37,7 +37,47 @@ export default defineContentScript({
 
   main() {
     if (isNativeChineseTradeSite()) return
+    // pathofexile2.com (PoE2 1.0.0 trade site) is a newer app: it loads its
+    // interface text per route by <html lang>, and its trade routes ship no
+    // zh_TW / zh_CN catalog — setting lang to Chinese stops the page from
+    // mounting at all. Leave its interface alone (trade data is still
+    // translated by zh-api-i18n).
+    if (location.hostname === "pathofexile2.com") return
     const w = window as unknown as { __?: unknown }
+
+    // Safety net: if the trade page never shows up after we switched <html
+    // lang> (the site changed its app — what happened on pathofexile2.com),
+    // remember it for a day, and reload in English. Worst case is then one
+    // English page, not a blank one. Checked as "the app's root element is
+    // still empty well after the page finished loading".
+    const FAIL_KEY = "pztt-ui-strings-failed"
+    const FAIL_TTL = 24 * 60 * 60 * 1000
+    try {
+      const failedAt = Number(localStorage.getItem(FAIL_KEY) || 0)
+      if (failedAt && Date.now() - failedAt < FAIL_TTL) return
+    } catch {
+      // ignore
+    }
+    let watching = false
+    const watchMount = () => {
+      if (watching) return
+      watching = true
+      const check = () => {
+        try {
+          if (document.documentElement.lang === "en") return
+          const root = document.getElementById("trade") || document.getElementById("app")
+          if (!root || root.childElementCount > 0 || (root.textContent || "").trim()) return
+          localStorage.setItem(FAIL_KEY, String(Date.now()))
+          console.warn("[Poe Zh Trade Tools Pro] trade page did not load in Chinese; reloading in English")
+          location.reload()
+        } catch {
+          // ignore
+        }
+      }
+      const later = () => setTimeout(check, 12000)
+      if (document.readyState === "complete") later()
+      else window.addEventListener("load", later, { once: true })
+    }
 
     const read = (): Stored | null => {
       try {
@@ -67,6 +107,7 @@ export default defineContentScript({
         for (const k of Object.keys(ours)) delete ours[k]
         Object.assign(ours, strings)
       }
+      watchMount()
       const lang = data.lang === "zh-CN" ? "zh-CN" : "zh-TW"
       try {
         if (document.documentElement && document.documentElement.lang !== lang)

@@ -2,6 +2,12 @@ import { tradeHosts } from "~/lib/config/trade-hosts"
 import { getTradeTranslationState } from "~/lib/services/trade-translation"
 import { UI_STRINGS_EVENT, UI_STRINGS_LS_KEY } from "~/lib/poe-zh-core/site-ui-strings"
 import { POE2_LS, POE2_LS_KEYS } from "~/lib/poe-zh-core/poe2-keys"
+import {
+  fingerprint,
+  PACKED_STATS_KEYS,
+  packedFpKey,
+  packJsonText
+} from "~/lib/poe-zh-core/ls-pack"
 
 /**
  * Self-built translation core — trade-site cache injection.
@@ -32,7 +38,10 @@ export default defineContentScript({
       "lscache-tradeitems",
       // POE2 (/trade2) data — our own keys (same origin as POE1, so they must
       // not share the POE1 keys; read by zh-api-i18n / zh-filter-search).
-      ...POE2_LS_KEYS
+      ...POE2_LS_KEYS,
+      // Compressed stats tables (ls-pack.ts) and their fingerprints.
+      ...Object.values(PACKED_STATS_KEYS),
+      ...Object.values(PACKED_STATS_KEYS).map(packedFpKey)
     ]
 
     // Live language switch (繁↔简, or translation on/off) on a page that's
@@ -137,11 +146,42 @@ export default defineContentScript({
       }
     }
 
+    // Stats tables are stored compressed under their own key (ls-pack.ts):
+    // together they nearly filled www.pathofexile.com's localStorage. Written
+    // once per page (skipped when unchanged); the old plain copy is removed
+    // only after the compressed one is in.
+    const packing = new Set<string>()
+    const packStats = async (arr: unknown[], lsKey: string) => {
+      const gzKey = PACKED_STATS_KEYS[lsKey]
+      const json = JSON.stringify(arr)
+      const fp = fingerprint(json)
+      if (localStorage.getItem(packedFpKey(gzKey)) !== fp || !localStorage.getItem(gzKey)) {
+        const text = await packJsonText(json)
+        // Free the old plain copy first so the new one has room.
+        localStorage.removeItem(lsKey)
+        localStorage.setItem(gzKey, text)
+        localStorage.setItem(packedFpKey(gzKey), fp)
+      }
+      localStorage.removeItem(lsKey)
+      localStorage.removeItem(`${lsKey}-cacheexpiration`)
+    }
+
     const inject = () => {
       let injected = 0
       for (const [storeKey, lsKey] of Object.entries(STORE_TO_LS)) {
         const arr = cache[storeKey]
         if (!Array.isArray(arr)) continue
+        if (PACKED_STATS_KEYS[lsKey]) {
+          if (!packing.has(lsKey)) {
+            packing.add(lsKey)
+            packStats(arr, lsKey).catch((error) => {
+              // Storage full / blocked: stats stay English.
+              console.warn("[Poe Zh Trade Tools Pro] stats table not stored:", error)
+            })
+          }
+          injected++
+          continue
+        }
         try {
           const serialized = JSON.stringify(arr)
           if (localStorage.getItem(lsKey) !== serialized) {

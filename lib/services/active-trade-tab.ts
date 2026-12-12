@@ -1,7 +1,7 @@
 import { ext } from "../utilities/ext-api"
 import { hasValidExtensionContext, isExtensionContextInvalidatedError } from "../utilities/extension-context"
 
-const TRADE_URL_PATTERN = /^https:\/\/(?:(?:[^./]+\.)?pathofexile\.com|poe2\.kakaogames\.com)\/trade(?:2)?(?:\/|$)/i
+const TRADE_URL_PATTERN = /^https:\/\/(?:(?:[^./]+\.)?pathofexile\.com|pathofexile2\.com|poe2\.kakaogames\.com)\/trade(?:2)?(?:\/|$)/i
 
 const getActiveTab = async () => {
   if (!hasValidExtensionContext() || !ext.tabs?.query) {

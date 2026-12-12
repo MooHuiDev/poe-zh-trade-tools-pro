@@ -32,7 +32,7 @@ const PENDING_TITLES_KEY = "pending-bookmark-titles"
 const PENDING_TITLE_TTL_MS = 2 * 60 * 1000
 const TRADE_REALMS = ["xbox", "sony", "poe2"]
 const TRADE_HOSTNAME_PATTERN =
-  /(?:^|\.)pathofexile\.(?:com|tw)$|^poe2\.kakaogames\.com$/i
+  /(?:^|\.)pathofexile\.(?:com|tw)$|^pathofexile2\.com$|^poe2\.kakaogames\.com$/i
 
 const safeDecodeURIComponent = (value: string | undefined) => {
   if (!value) return value
@@ -458,8 +458,14 @@ export class TradeLocationService {
     slug: string,
     league: string
   ) {
-    const basePath = version === "2" ? "trade2" : "trade"
-    return `${this.getTradeBaseUrl()}/${basePath}/${encodeTradePathPart(type)}/${encodeTradeLeague(league)}/${encodeTradePathPart(slug)}`
+    let base = this.getTradeBaseUrl()
+    // pathofexile2.com is POE2-only: a POE1 bookmark opened from there goes to
+    // the international site instead.
+    if (version !== "2" && base.includes("pathofexile2.com")) base = DEFAULT_BASE_URL
+    // pathofexile2.com uses "/trade" (no "2") for POE2.
+    const basePath =
+      version === "2" && !base.includes("pathofexile2.com") ? "trade2" : "trade"
+    return `${base}/${basePath}/${encodeTradePathPart(type)}/${encodeTradeLeague(league)}/${encodeTradePathPart(slug)}`
   }
 
   compareTradeLocations(a: TradeLocationStruct, b: TradeLocationStruct) {
@@ -508,7 +514,10 @@ export class TradeLocationService {
 
   private emptyLocation(): ExactTradeLocationStruct {
     return {
-      version: "1",
+      // pathofexile2.com is POE2-only (e.g. its home page, reached without a
+      // page load from a trade page).
+      version:
+        typeof location !== "undefined" && location.hostname === "pathofexile2.com" ? "2" : "1",
       type: null,
       league: null,
       slug: null,
@@ -566,7 +575,8 @@ export class TradeLocationService {
     }
 
     return {
-      version: versionPart === "trade2" ? "2" : "1",
+      version:
+        versionPart === "trade2" || url.hostname === "pathofexile2.com" ? "2" : "1",
       type: type || null,
       league: league || null,
       slug: slug || null,

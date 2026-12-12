@@ -1,3 +1,4 @@
+import { isPoe2TradeSite } from "../config/trade-hosts"
 export type BuyoutCurrency =
   | "Chaos Orb"
   | "Exalted Orb"
@@ -216,7 +217,7 @@ export const setBuyoutCurrencyPreset = (currency: BuyoutCurrency) => {
 
 export const clearBuyoutPrice = () => {
   setBuyoutCurrencyPreset(
-    window.location.pathname.startsWith("/trade2")
+    isPoe2TradeSite()
       ? "Exalted Orb Equivalent"
       : "Chaos Orb Equivalent"
   )

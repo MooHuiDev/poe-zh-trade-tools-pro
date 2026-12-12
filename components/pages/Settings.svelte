@@ -1128,6 +1128,16 @@
 }
 
 .section-title {
+  /* pathofexile2.com frames every h3 inside its page with a 48px-tall
+     border-image banner; reset it so our headings look the same everywhere. */
+  display: block;
+  min-height: 0;
+  height: auto;
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-image: none;
+  background: none;
   margin: 0;
   font-family: "FontinSmallcaps", serif;
   font-size: calc(14px * var(--bt-text-scale, 1));

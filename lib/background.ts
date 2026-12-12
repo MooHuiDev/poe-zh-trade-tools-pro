@@ -53,10 +53,10 @@ const isPoeNinjaRequest = (request: unknown): request is PoeNinjaRequest => {
     && candidate.resource.startsWith("/exchange/current/overview?");
 };
 
-// Only pathofexile(.com/.tw) and poe2.kakaogames trade URLs may be opened, so a
+// Only pathofexile(.com/.tw), pathofexile2.com and poe2.kakaogames trade URLs may be opened, so a
 // page can't smuggle arbitrary navigation targets through this handler.
 const TRADE_TAB_URL_PATTERN =
-  /^https:\/\/(?:(?:[^./]+\.)?pathofexile\.(?:com|tw)|poe2\.kakaogames\.com)\/trade(?:2)?(?:\/|$)/i;
+  /^https:\/\/(?:(?:[^./]+\.)?pathofexile\.(?:com|tw)|pathofexile2\.com|poe2\.kakaogames\.com)\/trade(?:2)?(?:\/|$)/i;
 
 const isOpenTabsRequest = (request: unknown): request is OpenTabsRequest => {
   if (!request || typeof request !== "object") {

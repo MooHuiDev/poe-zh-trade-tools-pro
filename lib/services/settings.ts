@@ -4,6 +4,7 @@ import type { TradeSiteVersion } from "../types/trade-location"
 import { setLanguage, type AppLanguage } from "./i18n"
 import { storageService } from "./storage"
 import { LS_PREFIX, nsEvent } from "../config/namespace"
+import { isPoe2TradeSite } from "../config/trade-hosts"
 
 export type SidebarSide = "left" | "right"
 export type BookmarkTradeActionId =
@@ -142,7 +143,7 @@ const { subscribe, set } = writable<AppSettings>(currentSettings)
 
 function inferTradeVersion(): TradeSiteVersion {
   if (typeof window === "undefined") return "1"
-  return window.location.pathname.startsWith("/trade2/") ? "2" : "1"
+  return isPoe2TradeSite() ? "2" : "1"
 }
 
 function combineSettings(
