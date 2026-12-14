@@ -1,3 +1,4 @@
+import { poedbLocaleFor } from "../config/poedb";
 import { poeNinjaService, type PoeNinjaCurrencyData } from "./poe-ninja";
 import { isNativeChineseTradeSite } from "../config/trade-hosts";
 import { tradeLocationService } from "./trade-location";
@@ -196,13 +197,8 @@ const isEnglishTradeHost = () => {
 // PoeDB button: enabled where we can recover the English item name for the slug —
 // English (name is already English) and Chinese (via the zh reverse maps). Other
 // languages have no name->English mapping, so the button is not shown for them.
-const POEDB_LOCALE: Record<string, string> = {
-  en: "us",
-  "zh-tw": "tw",
-  "zh-cn": "cn"
-};
 const poedbLocale = (): string | null =>
-  POEDB_LOCALE[settings.getCurrent().language] ?? null;
+  poedbLocaleFor(settings.getCurrent().language);
 
 // Chinese-display unique name -> English name, needed to build the poedb slug
 // (poedb pages use the English item slug). Populated from the translation core's

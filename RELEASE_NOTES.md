@@ -1,4 +1,29 @@
-# v4.2.4
+# v4.2.5
+
+## PoE
+- **歷史顯示物品名稱**：指定物品搜尋時（例「獵首」），歷史、書籤預設名稱與分頁標題會顯示物品名稱，不再一律寫「交易」；用詞綴或分類搜尋時仍顯示「交易」。
+- **外部連結 PoEDB 依語言開啟**：點擴充圖示 →「外部連結」的 PoEDB，會依介面語言開啟繁中 / 簡中 / 英文頁面。
+- **點擴充圖示更快顯示**：不再先空白一段時間或先閃英文（Firefox 特別明顯）。
+- **擴充說明支援多語**：擴充功能頁的說明依瀏覽器語言顯示繁中 / 簡中 / 英文。
+
+## PoE2
+- **新網站 pathofexile2.com 允許更簡單**：
+  - Chrome：新安裝時會自動開啟允許頁，按一下「允許 pathofexile2.com」即可
+  - Firefox：新安裝時在安裝視窗一起允許，不用另外設定；從舊版更新的使用者若還沒允許，照原方式點擴充圖示按「允許」
+- **歷史顯示物品名稱、點擴充圖示更快顯示、擴充說明支援多語**：同 PoE。
+- **外部連結 PoE2DB 依語言開啟**：同 PoE。
+
+---
+
+📦 [手動安裝教學（Chrome / Firefox）](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/docs/INSTALL.md)  
+🔄 [跨裝置同步注意事項](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/docs/SYNC.md)  
+⌨️ [隱藏側欄與快捷鍵設定](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/docs/SHORTCUT.md)  
+🔓 [PoE2 新交易網站 pathofexile2.com 允許權限教學](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/docs/POE2-SITE.md)
+
+---
+
+<details>
+<summary>v4.2.4(前一版)</summary>
 
 ## PoE
 - **一鍵隱藏側欄**：點擴充圖示，打開「側欄隱藏」開關，或按快捷鍵 **Alt+Shift+Z**（Mac 為 **Option+Shift+Z**），側欄就會整個隱藏、網頁恢復全寬；書籤、搜尋等內容都會保留，關掉開關或再按一次就回來。
@@ -8,16 +33,13 @@
 ## PoE2
 - **一鍵隱藏側欄**：同 PoE。
 
----
-
-📦 [手動安裝教學（Chrome / Firefox）](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/docs/INSTALL.md)  
-🔄 [跨裝置同步注意事項](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/docs/SYNC.md)  
-⌨️ [隱藏側欄與快捷鍵設定](https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/docs/SHORTCUT.md)
-
----
+</details>
 
 <details>
-<summary>v4.2.3(前一版)</summary>
+<summary>更早的版本(v4.2.3 以前)</summary>
+
+<details>
+<summary>v4.2.3</summary>
 
 ## PoE
 - **網站儲存空間用量減半**：中文化的詞綴資料改為壓縮存放，市集網站的儲存空間用量約減少一半，避免空間不足。
@@ -34,9 +56,6 @@
 > 💡 **線上資料**：二代騰訊服 1.0.0 的簡體用詞（例「钙质碎片」「怒火」）已透過線上資料更新，不需更新擴充。
 
 </details>
-
-<details>
-<summary>更早的版本(v4.2.2 以前)</summary>
 
 <details>
 <summary>v4.2.2</summary>

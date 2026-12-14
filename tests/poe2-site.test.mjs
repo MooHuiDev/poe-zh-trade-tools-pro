@@ -4,7 +4,11 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 
-import { isPoe2TradeLocation } from "../lib/config/trade-hosts.ts"
+import {
+  isPoe2TradeLocation,
+  POE2_SITE_HOST_PERMISSION,
+  poe2SiteManifestPermissions
+} from "../lib/config/trade-hosts.ts"
 import { fingerprint, packedFpKey, packJsonText, PACKED_STATS_KEYS, unpackJson } from "../lib/poe-zh-core/ls-pack.ts"
 import {
   buildUiTemplates,
@@ -228,3 +232,21 @@ test("fingerprint changes with content and length", () => {
   assert.notEqual(fingerprint("abc"), fingerprint("abd"))
   assert.match(fingerprint("中文"), /^2:/)
 })
+
+test("pathofexile2.com permission: optional on Chrome, required on Firefox", () => {
+  // Same pattern the background checks with permissions.contains().
+  assert.equal(POE2_SITE_HOST_PERMISSION, POE2_SITE_ORIGIN)
+  // Chrome: never required (a new required host disables the extension on update).
+  assert.deepEqual(poe2SiteManifestPermissions("chrome"), {
+    host: [],
+    optional: [POE2_SITE_HOST_PERMISSION]
+  })
+  // Other Chromium targets (edge, …) follow Chrome.
+  assert.deepEqual(poe2SiteManifestPermissions("edge").host, [])
+  // Firefox: approved in the install prompt; no optional duplicate.
+  assert.deepEqual(poe2SiteManifestPermissions("firefox"), {
+    host: [POE2_SITE_HOST_PERMISSION],
+    optional: []
+  })
+})
+

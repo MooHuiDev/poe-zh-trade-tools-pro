@@ -91,7 +91,7 @@ const DEFAULT_VERSION_SETTINGS: VersionSettings = {
 // First-run language: map the browser/OS locale to a supported AppLanguage.
 // Only used when the user has not chosen a language yet; once they pick one it
 // is stored and respected.
-function detectInitialLanguage(): AppLanguage {
+export function detectInitialLanguage(): AppLanguage {
   let tag = ""
   try {
     tag =

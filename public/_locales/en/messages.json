@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Poe Zh Trade Tools Pro"
+  },
+  "extDescription": {
+    "message": "Traditional/Simplified Chinese localization plus bookmarks, history and result tools for the Path of Exile trade site."
+  },
+  "commandToggleSidebar": {
+    "message": "Hide / show the trade sidebar"
+  }
+}

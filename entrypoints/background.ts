@@ -51,10 +51,18 @@ export default defineBackground({
       if (command === TOGGLE_SIDEBAR_COMMAND) void toggleSidebarHidden()
     })
     // On install/reload/update, force fresh fetches.
-    chrome.runtime.onInstalled.addListener(() => {
+    chrome.runtime.onInstalled.addListener((details) => {
       refreshTradeData(true)
       refreshTradeData2(true)
       buildAndStoreZhItemMap(true)
+      // First install only (not updates / reloads): pathofexile2.com is an
+      // optional permission nobody gets automatically, so open the popup page
+      // once in a tab where its "Allow pathofexile2.com" button is one click.
+      if (details?.reason === "install") {
+        void hasPoe2SiteAccess().then((granted) => {
+          if (!granted) void ext.tabs.create({ url: ext.runtime.getURL("/popup.html") })
+        })
+      }
     })
     // Manual "clear cache & reload" button asks the background to re-fetch the
     // latest translation data (e.g. right after a game patch) before the page

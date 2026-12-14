@@ -1,8 +1,10 @@
 import { get } from "svelte/store";
 import { languageStore, translate } from "./i18n";
+import { normalizeSearchTitle } from "../utilities/search-title";
 
 export class SearchPanelService {
   private readonly SEARCH_INPUT_SELECTOR = '.search-panel .search-bar .search-left input, .search-panel-content .search-bar input';
+  private readonly SEARCH_SELECTED_SELECTOR = '.search-panel .search-bar .multiselect__single, .search-panel-content .search-bar .multiselect__single';
   private readonly CATEGORY_INPUT_SELECTOR = '.search-advanced-items .filter-group:nth-of-type(1) .filter-property:nth-of-type(1) input';
   private readonly RARITY_INPUT_SELECTOR = '.search-advanced-items .filter-group:nth-of-type(1) .filter-property:nth-of-type(2) input';
   private readonly STATS_SELECTOR = '.search-advanced-pane:last-child .filter-group-body .filter:not(.disabled) .filter-title, .filter-group-body .filter .filter-title';
@@ -17,7 +19,14 @@ export class SearchPanelService {
 
   getName() {
     const value = this._scrapeInputValue(this.SEARCH_INPUT_SELECTOR);
-    return this._normalizeSearchName(value);
+    // The site clears the input after an item is picked and shows the pick in
+    // .multiselect__single instead (Vue 3 trade site).
+    return (
+      normalizeSearchTitle(value) ||
+      normalizeSearchTitle(
+        document.querySelector<HTMLElement>(this.SEARCH_SELECTED_SELECTOR)?.textContent
+      )
+    );
   }
 
   getRarity() {
@@ -46,14 +55,6 @@ export class SearchPanelService {
     return value;
   }
 
-  private _normalizeSearchName(value: string | null): string | null {
-    if (!value) return null;
-
-    const trimmed = value.trim();
-    if (!trimmed) return null;
-
-    return trimmed.replace(/^~/, "").trim() || null;
-  }
 }
 
 export const searchPanelService = new SearchPanelService();

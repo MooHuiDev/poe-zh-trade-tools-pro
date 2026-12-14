@@ -9,10 +9,12 @@
   import panelHiddenIcon from "lucide-static/icons/panel-left-close.svg?raw"
   import keyboardIcon from "lucide-static/icons/keyboard.svg?raw"
   import { languageStore, setLanguage, translate, type AppLanguage } from "~lib/services/i18n"
-  import { settings } from "~lib/services/settings"
+  import { poedbHomeUrl, type PoedbHost } from "~lib/config/poedb"
+  import { detectInitialLanguage, settings } from "~lib/services/settings"
   import SvgIcon from "~components/SvgIcon.svelte"
   import { hasPoe2SiteAccess, requestPoe2SiteAccess } from "~lib/services/poe2-site-access"
   import { getSidebarHidden, getToggleSidebarShortcut, toggleSidebarHidden } from "~lib/services/sidebar-visibility"
+  import { ext } from "~lib/utilities/ext-api"
 
   const tradeLinks: Array<{
     href: string
@@ -52,6 +54,8 @@
   const shortcutLinks: Array<{
     group: "poe1" | "poe2" | "shared"
     href: string
+    /** PoeDB / PoE2DB: the link follows the interface language (/us/ /tw/ /cn/). */
+    poedbHost?: PoedbHost
     icon: string
     labelKey: string
   }> = [
@@ -76,6 +80,7 @@
     {
       group: "poe1",
       href: "https://poedb.tw/us/",
+      poedbHost: "https://poedb.tw",
       icon: packageSearchIcon,
       labelKey: "popup.shortcut.poedb"
     },
@@ -100,6 +105,7 @@
     {
       group: "poe2",
       href: "https://poe2db.tw/us/",
+      poedbHost: "https://poe2db.tw",
       icon: packageSearchIcon,
       labelKey: "popup.shortcut.poe2db"
     },
@@ -136,15 +142,54 @@
     document.documentElement.style.setProperty("--bt-text-scale", TEXT_SIZE_SCALE[textSize])
   }
 
-  onMount(async () => {
-    await settings.load()
+  // The page is shown as soon as the language and the permission state are
+  // known, so it never flashes English first or pops the "Allow" box in late.
+  // Right after install (Firefox especially) extension storage is slow while
+  // the background writes the trade data, so the stored settings get a short
+  // head start and otherwise the browser language is used until they arrive;
+  // the storage-backed sidebar box fades in on its own.
+  let ready = $state(false)
+  let storageReady = $state(false)
+
+  const applySettings = () => {
     applyTextSize($settings.textSize)
     setLanguage(($settings.language || "en") as AppLanguage)
-    const storedVisibility = await chrome.storage.local.get(SHORTCUTS_VISIBLE_KEY)
-    showShortcuts = storedVisibility[SHORTCUTS_VISIBLE_KEY] === true
-    poe2SiteAccess = await hasPoe2SiteAccess()
-    sidebarShortcut = await getToggleSidebarShortcut()
-    sidebarHidden = await getSidebarHidden()
+  }
+
+  onMount(async () => {
+    const accessP = hasPoe2SiteAccess()
+    const shortcutP = getToggleSidebarShortcut()
+    const settingsP = settings
+      .load()
+      .then(() => true)
+      .catch(() => false)
+    const quick = await Promise.race([
+      settingsP,
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 400))
+    ])
+    if (quick) applySettings()
+    else setLanguage(detectInitialLanguage())
+    // Normally instant; if the browser is slow the page still shows after
+    // ~0.8 s and the values fill in when they arrive (never a blank page).
+    void accessP.then((granted) => (poe2SiteAccess = granted))
+    void shortcutP.then((key) => (sidebarShortcut = key))
+    await Promise.race([
+      Promise.all([accessP, shortcutP]),
+      new Promise((resolve) => setTimeout(resolve, 800))
+    ])
+    ready = true
+
+    if (!quick) void settingsP.then((loaded) => loaded && applySettings())
+    const [hidden, visible] = await Promise.all([
+      getSidebarHidden(),
+      ext.storage.local
+        .get(SHORTCUTS_VISIBLE_KEY)
+        .then((stored) => stored?.[SHORTCUTS_VISIBLE_KEY] === true)
+        .catch(() => false)
+    ])
+    sidebarHidden = hidden
+    showShortcuts = visible
+    storageReady = true
   })
 
   // Same action as the keyboard shortcut (lib/services/sidebar-visibility.ts);
@@ -168,7 +213,7 @@
 
   const toggleShortcuts = async () => {
     showShortcuts = !showShortcuts
-    await chrome.storage.local.set({ [SHORTCUTS_VISIBLE_KEY]: showShortcuts })
+    await ext.storage.local.set({ [SHORTCUTS_VISIBLE_KEY]: showShortcuts })
   }
 </script>
 
@@ -176,7 +221,7 @@
   <title>Poe Zh Trade Tools Pro</title>
 </svelte:head>
 
-<div class="popup-shell">
+<div class="popup-shell" class:is-ready={ready}>
   <div class="hero">
     <p>{translate($languageStore, "popup.description")}</p>
   </div>
@@ -205,7 +250,7 @@
     </div>
   {/if}
 
-  <div class="sidebar-panel" class:is-hidden={sidebarHidden}>
+  <div class="sidebar-panel" class:is-hidden={sidebarHidden} class:is-loading={!storageReady}>
     <div class="sidebar-panel__row">
       <span class="sidebar-panel__icon" aria-hidden="true">
         <SvgIcon svg={sidebarHidden ? panelHiddenIcon : panelIcon} size={16} className="sidebar-svg" />
@@ -273,7 +318,7 @@
               {#each shortcutLinks.filter((shortcut) => shortcut.group === group.id) as shortcut}
                 <a
                   class="shortcut-button"
-                  href={shortcut.href}
+                  href={shortcut.poedbHost ? poedbHomeUrl(shortcut.poedbHost, $languageStore) : shortcut.href}
                   target="_blank"
                   rel="noreferrer"
                   title={translate($languageStore, shortcut.labelKey)}
@@ -325,6 +370,28 @@
   .popup-shell {
     padding: 14px;
     box-sizing: border-box;
+    visibility: hidden;
+  }
+
+  .popup-shell.is-ready {
+    visibility: visible;
+  }
+
+  /* Opened in a tab (first install / "Allow" from the trade sidebar): the
+     popup column is centred on the page instead of stuck to the left edge. */
+  @media (min-width: 600px) {
+    :global(html),
+    :global(body) {
+      width: auto;
+      max-width: none;
+      min-height: 100vh;
+    }
+
+    :global(#app) {
+      margin: 48px auto;
+      border: 1px solid rgba(188, 145, 77, 0.22);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+    }
   }
 
   .site-access {
@@ -436,6 +503,10 @@
     display: grid;
     gap: 8px;
     transition: border-color 160ms ease;
+  }
+
+  .sidebar-panel.is-loading {
+    visibility: hidden;
   }
 
   .sidebar-panel.is-hidden {

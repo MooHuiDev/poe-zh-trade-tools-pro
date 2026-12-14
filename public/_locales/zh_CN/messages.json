@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Poe Zh Trade Tools Pro"
+  },
+  "extDescription": {
+    "message": "Path of Exile 交易网站中文化（繁体 / 简体），并提供书签、搜索记录与搜索结果工具。"
+  },
+  "commandToggleSidebar": {
+    "message": "隐藏 / 显示侧栏"
+  }
+}

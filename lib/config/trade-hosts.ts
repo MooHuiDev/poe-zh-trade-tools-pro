@@ -75,3 +75,20 @@ export const getTradeRealm = (hostname?: string): TradeRealm => {
   }
   return h === "pathofexile.tw" ? "tw" : "intl"
 }
+
+// pathofexile2.com (PoE2 1.0.0 trade site) is placed differently per browser:
+// - Chrome: OPTIONAL. A new required host would disable the extension for
+//   existing users on update until they re-approve it.
+// - Firefox: REQUIRED (host_permissions). New installs approve it in the
+//   install prompt; on update Firefox neither prompts nor blocks (MV3 host
+//   permissions added in an update are simply not granted), so existing users
+//   keep the same popup "Allow" button as Chrome users.
+// The runtime code only checks permissions.contains(), so it is the same on both.
+export const POE2_SITE_HOST_PERMISSION = "https://pathofexile2.com/*"
+export const poe2SiteManifestPermissions = (
+  browser: string
+): { host: string[]; optional: string[] } =>
+  browser === "firefox"
+    ? { host: [POE2_SITE_HOST_PERMISSION], optional: [] }
+    : { host: [], optional: [POE2_SITE_HOST_PERMISSION] }
+

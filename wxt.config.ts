@@ -1,7 +1,7 @@
 import { resolve } from "node:path"
 
 import { defineConfig } from "wxt"
-import { tradeHostPermissions } from "./lib/config/trade-hosts"
+import { poe2SiteManifestPermissions, tradeHostPermissions } from "./lib/config/trade-hosts"
 
 const iconMap = {
   16: "/icons/icon-16.png",
@@ -48,20 +48,26 @@ export default defineConfig({
     }
   },
   manifest: (env) => ({
-    name: "Poe Zh Trade Tools Pro",
-    version: "4.2.4",
-    version_name: "4.2.4",
+    // Name / description / command text come from public/_locales (en,
+    // zh_TW, zh_CN) so the browser and the store listing can show each
+    // language. Keys are checked by tests/locales.test.mjs.
+    name: "__MSG_extName__",
+    default_locale: "en",
+    version: "4.2.5",
+    version_name: "4.2.5",
     ...(env.browser === "chrome" && includeChromeKey
       ? { key: CHROME_MANIFEST_KEY }
       : {}),
-    description:
-      "Traditional/Simplified Chinese localization plus bookmarks, history and result tools for the Path of Exile trade site.",
+    description: "__MSG_extDescription__",
     permissions: ["storage", "tabs", "unlimitedStorage", "scripting"],
-    // PoE2 1.0.0 trade site: asked for from the popup, so existing users are
-    // not disabled by a new required permission (lib/services/poe2-site-access.ts).
-    optional_host_permissions: ["https://pathofexile2.com/*"],
+    // PoE2 1.0.0 trade site pathofexile2.com: OPTIONAL on Chrome, REQUIRED on
+    // Firefox (why: poe2SiteManifestPermissions in lib/config/trade-hosts.ts).
+    ...(poe2SiteManifestPermissions(env.browser).optional.length
+      ? { optional_host_permissions: poe2SiteManifestPermissions(env.browser).optional }
+      : {}),
     host_permissions: [
       ...tradeHostPermissions,
+      ...poe2SiteManifestPermissions(env.browser).host,
       "https://poe.ninja/*",
       // Official trade-data APIs used by the self-built translation core
       // (pathofexile.tw is already covered by tradeHostPermissions).
@@ -82,7 +88,7 @@ export default defineConfig({
     commands: {
       "toggle-sidebar": {
         suggested_key: { default: "Alt+Shift+Z" },
-        description: "Hide / show the trade sidebar (隱藏 / 顯示側欄)"
+        description: "__MSG_commandToggleSidebar__"
       }
     },
     // Firefox (AMO / about:debugging). strict_min_version 128 because three
@@ -117,8 +123,10 @@ export default defineConfig({
   }),
   hooks: {
     // WXT adds the matches of runtime-registered content scripts to
-    // host_permissions. pathofexile2.com must stay OPTIONAL only (a new required
-    // host would disable the extension on update until users re-approve).
+    // host_permissions. On Chrome pathofexile2.com must stay OPTIONAL only (a
+    // new required host would disable the extension on update until users
+    // re-approve), so anything listed as optional is removed from the required
+    // list. Firefox has no optional entry here, so nothing is removed.
     "build:manifestGenerated": (_wxt, manifest) => {
       const optional = new Set(manifest.optional_host_permissions ?? [])
       if (manifest.host_permissions)
