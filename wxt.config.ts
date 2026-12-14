@@ -13,23 +13,31 @@ const iconMap = {
 const firefoxBinary = process.env.FIREFOX_BINARY
 const useManualFirefoxRunner = process.env.WXT_FIREFOX_MANUAL === "1"
 
-// Chrome-only, OPT-IN via env `POE_UNPACKED_KEY=1`. Pins the extension ID so a
+// Chrome-only manifest `key`. Pins the extension ID so a
 // "load unpacked" install resolves to the SAME ID on every machine (otherwise the
 // ID is derived from the folder path and differs per computer). A stable ID is
 // required for chrome.storage.sync to share one bucket across a user's devices.
-//   • Local test / GitHub manual-install build: set POE_UNPACKED_KEY=1 to include it.
+//   • Local builds include it by default (see isReleaseBuild below); POE_UNPACKED_KEY=1 forces it.
 //   • Chrome Web Store build: leave it UNSET — the store assigns its own key/ID, and
 //     shipping a foreign `key` to the store causes problems.
 // This is the PUBLIC key only — safe to commit (cannot sign or impersonate).
 // Resulting ID when included: ojmpcecpbncgeiaejbfdihhlbpgiamja
-const includeChromeKey = process.env.POE_UNPACKED_KEY === "1"
+// Store release build (POE_RELEASE=1): no key, written to build/release/ so the
+// keyed local build in build/chrome-mv3 (the folder Chrome loads unpacked) is
+// never overwritten by a key-less one. A key-less build in that folder gives
+// the unpacked extension a path-based ID, so Chrome shows it as a second
+// extension. Local builds therefore include the key by default; CI (GitHub
+// sets CI=true) and release builds do not.
+const isReleaseBuild = process.env.POE_RELEASE === "1"
+const includeChromeKey =
+  process.env.POE_UNPACKED_KEY === "1" || (!isReleaseBuild && !process.env.CI)
 const CHROME_MANIFEST_KEY =
   "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArof88TfCWq+ZcmfDa8rrwwuxX27ZTvQVwKVnmIW71C+flZu23MOnbvwnXoFMHxelehbY3+nvEF+5z3IW2c8GoRvGLdl0q3BJ2Jc2aQ5u25W7smDdw7Gi2F2pV1ZPnslC5cXjAlY61K5RoPKjO2EayTBMnNZieLKeAONrDxzdKPIWfxkkuirr2yvvY3mc3Sni1Q8ECu1jl8tBGP9XrJTEQtq1fi3Wz5hQ78aBUhN50YxvuUe8z6FvVWZ4befm5tI+AzjnD/0Cl20NhWdYKyHF+TkM8t/jfC8/ZSPQeNPlhpqlfNtVf1Pm2e6hM88lxeMjiV4KVLyU8zPFFm3iQcOrHwIDAQAB"
 
 export default defineConfig({
   modules: ["@wxt-dev/module-svelte"],
   srcDir: ".",
-  outDir: "build",
+  outDir: isReleaseBuild ? "build/release" : "build",
   manifestVersion: 3,
   webExt: {
     disabled: useManualFirefoxRunner,
