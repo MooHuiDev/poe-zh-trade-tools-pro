@@ -124,3 +124,23 @@ test("parseSyncKey and key builders", () => {
   assert.equal(manifestKey("x"), "x@m")
   assert.equal(chunkKey("x", 5), "x@c5")
 })
+
+// Key order must not matter when comparing stored data: values read back from
+// chrome.storage and values decoded from Sync chunks need not keep the same
+// order, and a mismatch would make the sync engine rewrite the same data forever.
+test("sameValue ignores object key order (chrome.storage sorts keys)", async () => {
+  const { sameValue, stableStringify, sameItem } = await import("../lib/services/sync-merge.ts")
+  const written = [{ id: "a", title: "獵首", location: { version: "2", slug: "x" }, _u: { c: 3, d: "dev" } }]
+  const chromeSorted = [{ _u: { c: 3, d: "dev" }, id: "a", location: { slug: "x", version: "2" }, title: "獵首" }]
+  assert.notEqual(JSON.stringify(written), JSON.stringify(chromeSorted))
+  assert.ok(sameValue(written, chromeSorted))
+  assert.ok(sameItem(written[0], chromeSorted[0]))
+  // order of array elements still matters
+  assert.ok(!sameValue([1, 2], [2, 1]))
+  // real differences are still seen
+  assert.ok(!sameValue(written, [{ ...chromeSorted[0], title: "其他" }]))
+  assert.equal(stableStringify({ b: 1, a: { d: 1, c: 2 } }), '{"a":{"c":2,"d":1},"b":1}')
+  assert.equal(stableStringify(undefined), "undefined")
+  assert.ok(sameValue({}, {}))
+  assert.ok(!sameValue({}, undefined))
+})

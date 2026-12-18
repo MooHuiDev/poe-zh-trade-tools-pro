@@ -20,6 +20,7 @@ import {
   parseSyncKey,
   reassembleChunks,
   sameRelativeOrder,
+  sameValue,
   splitPayload,
   stampItems,
   type Item,
@@ -140,6 +141,9 @@ class BookmarkSyncService {
   private runsEngine = false // true only in the background service worker
   private engineEnabled = false // engine's view of the on/off flag
   private localDirty = 0 // bumped on each external local managed write (race guard)
+  private missedDuringApply = false // a managed change arrived while applying
+  private recentApplies: number[] = [] // write times, for the runaway guard
+  private backoffMs = 0 // runaway guard: current wait, grows while writes keep coming
   private uiWatching = false
 
   private store = writable<BookmarkSyncState>({
@@ -222,11 +226,17 @@ class BookmarkSyncService {
       else if (!on) this.engineEnabled = false
       return
     }
-    if (this.applying || !this.engineEnabled) return
+    if (!this.engineEnabled) return
     if (area !== "local" && area !== "sync") return
     const touched = Object.keys(changes).some(
       (k) => isManagedItemsKey(k) || isManagedBase(parseSyncKey(k).base)
     )
+    if (touched && this.applying) {
+      // Our own write, or a user change that landed meanwhile: look once more
+      // after the apply (no further writes when nothing differs).
+      this.missedDuringApply = true
+      return
+    }
     if (touched) {
       // A local write not made by us (a user move/edit) invalidates any in-flight
       // reconcile's snapshot — bump the guard so it aborts instead of clobbering.
@@ -249,11 +259,29 @@ class BookmarkSyncService {
   }
 
   private scheduleReconcile() {
+    // Runaway guard: data that never settles (a bug, a browser whose Sync
+    // store does not keep what we write, or another device fighting) must not
+    // rewrite storage every second and stall the browser (Edge, 4.2.5). After
+    // 8 writes within a minute, wait 1 min, then 2, 4 … up to 15 min, until a
+    // reconcile finds nothing to write.
+    const now = Date.now()
+    this.recentApplies = this.recentApplies.filter((t) => now - t < 60_000)
+    let delay = RECONCILE_DEBOUNCE_MS
+    if (this.recentApplies.length >= 8) {
+      this.backoffMs = Math.min(Math.max(this.backoffMs * 2, 60_000), 15 * 60_000)
+      this.recentApplies = []
+      delay = this.backoffMs
+      console.warn(
+        `[bookmark-sync] data keeps changing; next sync in ${Math.round(delay / 60_000)} min`
+      )
+    } else if (this.backoffMs) {
+      delay = Math.max(delay, this.backoffMs)
+    }
     if (this.reconcileTimer) clearTimeout(this.reconcileTimer)
     this.reconcileTimer = setTimeout(() => {
       this.reconcileTimer = null
       void this.reconcile()
-    }, RECONCILE_DEBOUNCE_MS)
+    }, delay)
   }
 
   // ─── clock ────────────────────────────────────────────────
@@ -368,7 +396,7 @@ class BookmarkSyncService {
   private async reconcile() {
     if (!this.hasStorage()) return
     try {
-      const localAll = await ext.storage.local.get(null)
+      const localAll = await this.readLocalForSync()
       // Snapshot the local-write guard: if a user move/edit lands while we do the
       // (slow, async) sync read + merge below, we must NOT write our stale result
       // back over it. Checked again right before the write-back.
@@ -467,16 +495,14 @@ class BookmarkSyncService {
       // Local bookkeeping (change-gated).
       const localBookkeeping: Record<string, LocalPayload> = {}
       if (
-        JSON.stringify(this.unwrap(localAll[SHADOW_KEY])) !==
-        JSON.stringify(nextShadow)
+        !sameValue(this.unwrap(localAll[SHADOW_KEY]), nextShadow)
       )
         localBookkeeping[SHADOW_KEY] = { value: nextShadow, expiresAt: null }
       if (
-        JSON.stringify(this.unwrap(localAll[TOMBSTONES_KEY])) !==
-        JSON.stringify(tombstones)
+        !sameValue(this.unwrap(localAll[TOMBSTONES_KEY]), tombstones)
       )
         localBookkeeping[TOMBSTONES_KEY] = { value: tombstones, expiresAt: null }
-      if (JSON.stringify(localOrders) !== JSON.stringify(nextOrders))
+      if (!sameValue(localOrders, nextOrders))
         localBookkeeping[ORDERS_KEY] = { value: nextOrders, expiresAt: null }
 
       const nextCounter = batchUsed ? batch.c : observed
@@ -487,12 +513,8 @@ class BookmarkSyncService {
         })
       }
 
-      const syncTombChanged =
-        JSON.stringify(sync.values[TOMBSTONES_KEY] || {}) !==
-        JSON.stringify(tombstones)
-      const syncOrdersChanged =
-        JSON.stringify(sync.values[ORDERS_KEY] || {}) !==
-        JSON.stringify(nextOrders)
+      const syncTombChanged = !sameValue(sync.values[TOMBSTONES_KEY] || {}, tombstones)
+      const syncOrdersChanged = !sameValue(sync.values[ORDERS_KEY] || {}, nextOrders)
 
       const nothingToDo =
         !Object.keys(localWrites).length &&
@@ -513,6 +535,7 @@ class BookmarkSyncService {
 
       let quotaSkipped = false
       if (!nothingToDo) {
+        this.recentApplies.push(Date.now())
         this.applying = true
         try {
           if (Object.keys(localWrites).length)
@@ -575,14 +598,23 @@ class BookmarkSyncService {
         } finally {
           setTimeout(() => {
             this.applying = false
-            // User writes during the apply window are ignored above; run once
-            // more so a change made right then isn't stranded until the next one.
-            this.scheduleReconcile()
+            // Changes seen during the apply window were held back above; run
+            // once more so a user change made right then isn't stranded.
+            if (this.missedDuringApply) {
+              this.missedDuringApply = false
+              this.scheduleReconcile()
+            }
           }, 50)
         }
       }
 
-      await this.logStats()
+      if (nothingToDo) this.backoffMs = 0
+      else
+        await this.logStats(
+          `local=${Object.keys(localWrites).length}+${Object.keys(localBookkeeping).length} ` +
+            `syncItems=${Object.keys(syncItemWrites).length}-${syncItemRemoves.length} ` +
+            `tomb=${syncTombChanged} orders=${syncOrdersChanged} legacy=${sync.fromFallback}`
+        )
       const status = {
         lastSyncedAt: nowIso(),
         error: quotaSkipped ? "quota" : null
@@ -603,7 +635,7 @@ class BookmarkSyncService {
 
   // ─── observability ────────────────────────────────────────
 
-  private async logStats() {
+  private async logStats(wrote = "") {
     try {
       const bytes = await ext.storage.sync.getBytesInUse(null)
       const all = await ext.storage.sync.get(null)
@@ -621,7 +653,8 @@ class BookmarkSyncService {
       }
       console.log(
         `[bookmark-sync] synced. sync bytes=${bytes}/102400, ` +
-          `manifests=${manifests}, chunks=${chunkCount}, maxChunkBytes=${maxChunk}`
+          `manifests=${manifests}, chunks=${chunkCount}, maxChunkBytes=${maxChunk}` +
+          (wrote ? `, wrote ${wrote}` : "")
       )
     } catch {
       /* stats are best-effort */
@@ -630,7 +663,7 @@ class BookmarkSyncService {
 
   private async seedShadowFromLocal() {
     if (!this.hasStorage()) return
-    const localAll = await ext.storage.local.get(null)
+    const localAll = await this.readLocalForSync()
     const shadow: Shadow = {}
     for (const key of Object.keys(localAll)) {
       if (!isManagedItemsKey(key)) continue
@@ -642,7 +675,31 @@ class BookmarkSyncService {
   // ─── helpers ──────────────────────────────────────────────
 
   private sameList(a: Item[], b: Item[]): boolean {
-    return JSON.stringify(a) === JSON.stringify(b)
+    return sameValue(a, b)
+  }
+
+  // Only the keys the engine uses: storage.local also holds the translation
+  // data (several MB), and reading all of it on every reconcile is slow.
+  // storage.local.getKeys: Chrome 130+ / Firefox 143+; older -> everything.
+  private async readLocalForSync(): Promise<Record<string, unknown>> {
+    const local = ext.storage.local as typeof ext.storage.local & {
+      getKeys?: () => Promise<string[]>
+    }
+    if (typeof local.getKeys === "function") {
+      try {
+        const keys = (await local.getKeys()).filter(
+          (k) =>
+            isManagedItemsKey(k) ||
+            k === SHADOW_KEY ||
+            k === TOMBSTONES_KEY ||
+            k === ORDERS_KEY
+        )
+        return keys.length ? await ext.storage.local.get(keys) : {}
+      } catch {
+        /* fall through */
+      }
+    }
+    return ext.storage.local.get(null)
   }
 
   private unwrap(raw: unknown): unknown {

@@ -36,6 +36,24 @@ export const maxCounterIn = (items: Item[]): number => {
   return m
 }
 
+/**
+ * JSON with object keys sorted, so equal data compares equal whatever order its
+ * keys are in (values read back from chrome.storage and values decoded from our
+ * Sync chunks need not keep the same key order). A plain JSON.stringify compare
+ * that never matches would make the engine rewrite the same data forever.
+ */
+export const stableStringify = (value: unknown): string =>
+  JSON.stringify(value, (_k, v) => {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return v
+    const out: Record<string, unknown> = {}
+    for (const k of Object.keys(v).sort()) out[k] = (v as Record<string, unknown>)[k]
+    return out
+  }) ?? "undefined"
+
+/** Deep-equal regardless of object key order. */
+export const sameValue = (a: unknown, b: unknown): boolean =>
+  stableStringify(a) === stableStringify(b)
+
 /** Deep-equal ignoring the `_u` bookkeeping field. */
 export const sameItem = (a: Item | undefined, b: Item | undefined): boolean => {
   const strip = (x: Item | undefined) => {
@@ -43,7 +61,7 @@ export const sameItem = (a: Item | undefined, b: Item | undefined): boolean => {
     const { _u, ...rest } = x
     return rest
   }
-  return JSON.stringify(strip(a)) === JSON.stringify(strip(b))
+  return sameValue(strip(a), strip(b))
 }
 
 /** Stamp changed/new items with `batch`; unchanged items keep their stamp. */

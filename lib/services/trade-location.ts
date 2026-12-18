@@ -568,7 +568,12 @@ export class TradeLocationService {
     if (pathParts.length > 2 && TRADE_REALMS.includes(pathParts[2])) {
       let realm: string, leagueInRealm: string
       ;[versionPart, type, realm, leagueInRealm, slug, live] = pathParts
-      league = `${safeDecodeURIComponent(realm)}/${safeDecodeURIComponent(leagueInRealm)}`
+      // "/trade2/search/poe2" (no league in the URL yet) has no league: without
+      // this check it became "poe2/undefined" and poe.ninja was asked for
+      // league=undefined (404).
+      league = leagueInRealm
+        ? `${safeDecodeURIComponent(realm)}/${safeDecodeURIComponent(leagueInRealm)}`
+        : undefined
     } else {
       ;[versionPart, type, league, slug, live] = pathParts
       league = safeDecodeURIComponent(league)
