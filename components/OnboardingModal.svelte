@@ -11,6 +11,7 @@
     | "settings-tutorial"
     | "settings-sidebar"
     | "settings-language"
+    | "settings-translation"
     | "settings-equivalent"
     | "settings-bulk"
     | "settings-history"
@@ -22,6 +23,8 @@
     targetSelector: string
     fallbackSelector?: string
     preferredPlacement?: "above" | "below" | "auto"
+    /** Scroll the target to the top so the card below doesn't cover it. */
+    scrollToTop?: boolean
     eyebrow: string
     title: string
     body: string
@@ -32,6 +35,10 @@
     open?: boolean;
     showHistoryStep?: boolean;
     showEquivalentStep?: boolean;
+    /** Only Chinese interface languages have the "translate the market" switch. */
+    showTranslationStep?: boolean;
+    /** Resume here instead of the first step (after the tour's own reload). */
+    startStepId?: string | null;
     onClose?: () => void;
     onStepChange?: (
     page: OnboardingPage,
@@ -43,6 +50,8 @@
     open = false,
     showHistoryStep = true,
     showEquivalentStep = true,
+    showTranslationStep = false,
+    startStepId = null,
     onClose = () => {},
     onStepChange = () => {}
   }: Props = $props();
@@ -144,6 +153,21 @@
       ]
     },
     {
+      id: "settings-translation" as OnboardingStepId,
+      page: "settings" as OnboardingPage,
+      targetSelector: '[data-tutorial="settings-translation"]',
+      preferredPlacement: "below",
+      scrollToTop: true,
+      eyebrow: translate($languageStore, "onboarding.translationEyebrow"),
+      title: translate($languageStore, "onboarding.translationTitle"),
+      body: translate($languageStore, "onboarding.translationBody"),
+      steps: [
+        translate($languageStore, "onboarding.translationHighlight1"),
+        translate($languageStore, "onboarding.translationHighlight2"),
+        translate($languageStore, "onboarding.translationHighlight3")
+      ]
+    },
+    {
       id: "settings-equivalent" as OnboardingStepId,
       page: "settings" as OnboardingPage,
       targetSelector: '[data-tutorial="settings-equivalent"]',
@@ -203,7 +227,9 @@
 
   let steps = $derived(
     (showHistoryStep ? allSteps : allSteps.filter((step) => step.id !== "history")).filter(
-      (step) => showEquivalentStep || step.id !== "settings-equivalent"
+      (step) =>
+        (showEquivalentStep || step.id !== "settings-equivalent") &&
+        (showTranslationStep || step.id !== "settings-translation")
     )
   )
 
@@ -294,7 +320,7 @@
     ].join("; ")
 
     if (lastScrolledStepId !== step.id) {
-      target.scrollIntoView({ block: "nearest", inline: "nearest" })
+      target.scrollIntoView({ block: step.scrollToTop ? "start" : "nearest", inline: "nearest" })
       lastScrolledStepId = step.id
     }
   }
@@ -343,7 +369,7 @@
   $effect(() => {
     if (open !== wasOpen) {
       if (open) {
-        currentStep = 0
+        currentStep = Math.max(0, steps.findIndex((step) => step.id === startStepId))
         lastScrolledStepId = null
         void startSync()
       } else {

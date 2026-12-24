@@ -6,6 +6,7 @@ import fs from "node:fs"
 
 import { poe2StoragePayload, poe2PassiveTexts, POE2_KEYS } from "../lib/poe-zh-core/remote-poe2-data.ts"
 import { buildBilingualItems } from "../lib/poe-zh-supplement/pair-names.ts"
+import { translateLine } from "../lib/poe-zh-core/stat-translate.ts"
 
 const data = JSON.parse(fs.readFileSync(new URL("../data/poe2-data.json", import.meta.url), "utf8"))
 const normalize = (v) => v.toLowerCase().replace(/[^a-z0-9]/g, "")
@@ -115,4 +116,19 @@ test("passive names and Allocates lines", () => {
   const p = poe2StoragePayload({ tw: { "allocates#": "配置#" }, passives: { x: "甲" }, twText: { x: "乙" } }, (s) => s)
   assert.equal(p[POE2_KEYS.text.tw].x, "乙")
   assert.equal(p[POE2_KEYS.text.tw].allocatesx, "配置甲")
+})
+
+// pathofexile2.com renders gem descriptions with keyword links inside; the
+// joined text must match the dictionary as ONE sentence.
+test("gem descriptions with keyword links translate as a whole sentence", () => {
+  const zh = (en) => translateLine({}, {}, data.twText, en)
+  for (const en of [
+    "Supports Melee Attacks that Hit, causing them to grant Rage on Hit.",
+    "Supports any Skill that deals damage, boosting its Physical damage at the expense of all other damage types.",
+    "Supports Persistent Buff Skills, causing you to lose Runic Ward and heal nearby allies based on the Ward lost. Healing done is split between allies who are not on full Life."
+  ]) {
+    const t = zh(en)
+    assert.match(t ?? "", /^輔助/, en)
+    assert.doesNotMatch(t, /[A-Za-z]{2}/, en)
+  }
 })

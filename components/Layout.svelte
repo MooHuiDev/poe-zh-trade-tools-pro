@@ -23,7 +23,7 @@ import About from "./pages/About.svelte";
   import { storageService } from "../lib/services/storage";
   import { tradeLocationService } from "../lib/services/trade-location";
   import { hasValidExtensionContext } from "../lib/utilities/extension-context";
-  import { isPoe2TradeSite } from "../lib/config/trade-hosts";
+  import { isNativeChineseTradeSite, isPoe2TradeSite } from "../lib/config/trade-hosts";
   import type { BookmarksFolderStruct, BookmarksTradeStruct } from "../lib/types/bookmarks";
   import { onDestroy, onMount, tick } from "svelte";
   import { getSidebarHidden, watchSidebarHidden } from "../lib/services/sidebar-visibility";
@@ -32,6 +32,9 @@ import About from "./pages/About.svelte";
   const WELCOME_SEEN_KEY = "layout-welcome-seen";
   const ONBOARDING_SEEN_KEY = "layout-onboarding-seen";
   const ONBOARDING_FOLDER_ID_KEY = "layout-onboarding-folder-id";
+  // Set while the tour is on the "translate the market" step: that step asks for
+  // a page reload, and the tour must continue afterwards instead of restarting.
+  const ONBOARDING_RESUME_KEY = "layout-onboarding-resume";
   const VERSION_NOTICE_SEEN_KEY = "layout-version-notice-seen";
   // PoE1 and PoE2 localization data update separately, so each game's trade
   // site only announces its own data version (seen state kept per game).
@@ -52,6 +55,11 @@ import About from "./pages/About.svelte";
   let liveSidebarWidth: number | null = null;
   let loadedMinimizedStateKey: string | null = $state(null);
   let showOnboarding = $state(false);
+  let onboardingStartStepId: string | null = $state(null);
+  // Same condition as the switch itself in Settings: other languages don't have it.
+  let showTranslationStep = $derived(
+    ($settings.language === "zh-tw" || $settings.language === "zh-cn") && !isNativeChineseTradeSite()
+  );
   let onboardingHighlightedPage: 'bookmarks' | 'bulk' | 'history' | 'about' | 'settings' | null = $state(null);
   let onboardingCurrentStepId:
     | 'create-folder'
@@ -60,6 +68,7 @@ import About from "./pages/About.svelte";
     | 'settings-tutorial'
     | 'settings-sidebar'
     | 'settings-language'
+    | 'settings-translation'
     | 'settings-equivalent'
     | 'settings-bulk'
     | 'settings-history'
@@ -271,7 +280,10 @@ import About from "./pages/About.svelte";
     // language-selection dialog is no longer shown; go straight to the tutorial.
     storageService.setLocalValue(WELCOME_SEEN_KEY, "true");
     const shouldShowOnboarding = storageService.getLocalValue(ONBOARDING_SEEN_KEY) !== "true";
-    if (shouldShowOnboarding) {
+    if (storageService.getLocalValue(ONBOARDING_RESUME_KEY) === "true" && showTranslationStep) {
+      // Switch is on: go on with the next step. Still off: show the step again.
+      await resumeOnboarding($settings.translateTradeSite ? 'settings-equivalent' : 'settings-translation');
+    } else if (shouldShowOnboarding) {
       await openOnboarding();
     }
 
@@ -290,10 +302,22 @@ import About from "./pages/About.svelte";
     onboardingHighlightedPage = null;
     onboardingCurrentStepId = null;
     storageService.setLocalValue(ONBOARDING_SEEN_KEY, "true");
+    storageService.deleteLocalValue(ONBOARDING_RESUME_KEY);
     await cleanupTutorialArtifacts();
   };
 
+  const resumeOnboarding = async (stepId: 'settings-translation' | 'settings-equivalent') => {
+    currentPage = 'settings';
+    onboardingHighlightedPage = 'settings';
+    onboardingCurrentStepId = stepId;
+    onboardingStartStepId = stepId;
+    await tick();
+    await tick();
+    showOnboarding = true;
+  };
+
   const openOnboarding = async () => {
+    onboardingStartStepId = null;
     await ensureTutorialArtifacts();
     currentPage = 'bookmarks';
     onboardingHighlightedPage = 'bookmarks';
@@ -356,6 +380,7 @@ import About from "./pages/About.svelte";
       | 'settings-tutorial'
       | 'settings-sidebar'
       | 'settings-language'
+      | 'settings-translation'
       | 'settings-equivalent'
       | 'settings-bulk'
       | 'settings-history'
@@ -363,6 +388,11 @@ import About from "./pages/About.svelte";
   ) => {
     onboardingHighlightedPage = page;
     onboardingCurrentStepId = stepId;
+    if (stepId === 'settings-translation') {
+      storageService.setLocalValue(ONBOARDING_RESUME_KEY, "true");
+    } else {
+      storageService.deleteLocalValue(ONBOARDING_RESUME_KEY);
+    }
     if (stepId === 'history') {
       void cleanupTutorialArtifacts();
     }
@@ -625,6 +655,8 @@ import About from "./pages/About.svelte";
     open={showOnboarding}
     showHistoryStep={$settings.showHistory}
     showEquivalentStep={true}
+    {showTranslationStep}
+    startStepId={onboardingStartStepId}
     onClose={closeOnboarding}
     onStepChange={handleOnboardingStepChange} />
 </div>

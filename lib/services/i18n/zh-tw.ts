@@ -126,6 +126,18 @@ export const traditionalChineseTranslations: Record<string, TranslationValue> = 
   "onboarding.step6Highlight1": "開啟選單即可看到所有可用語言。",
   "onboarding.step6Highlight2": "國旗與標籤會顯示目前的選擇。",
   "onboarding.step6Highlight3": "變更後會更新整個面板的文字。",
+  "onboarding.translationEyebrow":
+    "設定",
+  "onboarding.translationTitle":
+    "開啟市集中文化",
+  "onboarding.translationBody":
+    "市集中文化預設是關閉的。想讓官方交易站的篩選器、物品名稱和詞綴顯示中文，請在這裡手動開啟。",
+  "onboarding.translationHighlight1":
+    "打開「將市集一併中文化」的開關。",
+  "onboarding.translationHighlight2":
+    "再點「清除快取並重新載入」，頁面重整後就會變成中文，導覽也會接著繼續。",
+  "onboarding.translationHighlight3":
+    "翻譯資料約每 8 小時會自動更新；遊戲剛改版想馬上更新時，再點一次這個按鈕即可。",
   "onboarding.step7Eyebrow": "設定",
   "onboarding.step7Title": "等值定價",
   "onboarding.step7Body":
@@ -453,7 +465,7 @@ export const traditionalChineseTranslations: Record<string, TranslationValue> = 
   "folder.chooseIcon": "選擇資料夾圖示",
   "folder.noIcon": "無圖示",
   "folder.currencies": "通貨",
-  "folder.ascendancies": "升華",
+  "folder.ascendancies": "昇華",
   "folder.duplicateFolder": "複製資料夾",
   "folder.duplicatedFolder": ({ title }) => `已複製資料夾「${title}」`,
   "folder.saveFolderChanges": "儲存資料夾",

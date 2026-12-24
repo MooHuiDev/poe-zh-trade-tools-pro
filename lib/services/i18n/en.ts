@@ -142,6 +142,18 @@ export const englishTranslations: Record<string, TranslationValue> = {
   "onboarding.step6Highlight2": "The flag and labels show the current choice.",
   "onboarding.step6Highlight3":
     "Changing this updates the extension text across the panel.",
+  "onboarding.translationEyebrow":
+    "Settings",
+  "onboarding.translationTitle":
+    "Turn on the Chinese trade site",
+  "onboarding.translationBody":
+    "Trade site translation is off by default. Turn it on here to show the official filters, item names and mods in Chinese.",
+  "onboarding.translationHighlight1":
+    "Switch on \"Translate the trade site\".",
+  "onboarding.translationHighlight2":
+    "Then click \"Clear cache & reload\". The page reloads in Chinese and this guide continues.",
+  "onboarding.translationHighlight3":
+    "Translations update automatically about every 8 hours. To update right after a game patch, click the same button again.",
   "onboarding.step7Eyebrow": "Settings",
   "onboarding.step7Title": "Equivalent Pricing",
   "onboarding.step7Body":

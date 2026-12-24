@@ -224,6 +224,8 @@ export default defineContentScript({
       // here first leaves "7% increased 能量护盾": the line then has Chinese and
       // zh-results skips it (seen in 简中, whose item map has "Energy Shield").
       if (node.parentElement?.closest?.(".item-mod .keyword")) return
+      // Same for descriptions with keyword links (pathofexile2.com gems).
+      if (node.parentElement?.closest?.(".item-popup__content [class*='-text'] .lc")?.querySelector(".keyword")) return
       // Item with quality but no affixes: "Superior Bismuth Flask" -> 精良的 灰岩藥劑
       // (ClientStrings QualityItem "Superior {0}" -> "精良的 {0}", same in the
       // Taiwan, 騰訊服 and PoE2 clients). Checked before the magic-name rule, or

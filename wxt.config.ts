@@ -61,8 +61,8 @@ export default defineConfig({
     // language. Keys are checked by tests/locales.test.mjs.
     name: "__MSG_extName__",
     default_locale: "en",
-    version: "4.2.6",
-    version_name: "4.2.6",
+    version: "4.2.7",
+    version_name: "4.2.7",
     ...(env.browser === "chrome" && includeChromeKey
       ? { key: CHROME_MANIFEST_KEY }
       : {}),

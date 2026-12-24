@@ -126,6 +126,18 @@ export const simplifiedChineseTranslations: Record<string, TranslationValue> = {
   "onboarding.step6Highlight1": "打开菜单即可看到所有可用语言。",
   "onboarding.step6Highlight2": "国旗与标签会显示目前的选择。",
   "onboarding.step6Highlight3": "变更后会更新整个面板的文字。",
+  "onboarding.translationEyebrow":
+    "设置",
+  "onboarding.translationTitle":
+    "打开市集中文化",
+  "onboarding.translationBody":
+    "市集中文化默认是关闭的。想让官方交易站的筛选器、物品名称和词缀显示中文，请在这里手动打开。",
+  "onboarding.translationHighlight1":
+    "打开「将市集一并中文化」的开关。",
+  "onboarding.translationHighlight2":
+    "再点「清除缓存并重新加载」，页面刷新后就会变成中文，导览也会接着继续。",
+  "onboarding.translationHighlight3":
+    "翻译数据约每 8 小时会自动更新；游戏刚改版想马上更新时，再点一次这个按钮即可。",
   "onboarding.step7Eyebrow": "设置",
   "onboarding.step7Title": "等值定价",
   "onboarding.step7Body":

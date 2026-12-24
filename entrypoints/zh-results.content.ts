@@ -350,6 +350,19 @@ export default defineContentScript({
       })
     }
 
+    // pathofexile2.com descriptions carry keyword links inside the sentence
+    // (`Supports <span class="keyword">Attacks</span> that <span …>Hit</span>…`).
+    // The dictionary holds the whole sentence, so match the joined text; piece
+    // by piece it would end up half English. zh-supplement leaves these alone.
+    const KEYWORD_SENTENCE = ".item-popup__content [class*='-text'] .lc"
+    const translateKeywordSentence = (el: HTMLElement) => {
+      if (!el.querySelector(".keyword")) return
+      const en = (el.textContent || "").replace(/\s+/g, " ").trim()
+      if (!/[A-Za-z]{2}/.test(en) || hasChinese(en)) return
+      const zh = translateByTemplate(en)
+      if (zh && hasChinese(zh)) el.textContent = resolveKw(zh)
+    }
+
     // Leftover English inside a result card outside the mod lines: gem
     // descriptions, currency descriptions, corpse implicits, logbook areas /
     // factions, heist / mercenary names, card flavour, odd labels
@@ -368,6 +381,8 @@ export default defineContentScript({
         // "bt-…" classes, which would otherwise make every node look skipped.
         const skip = (n.parentElement as HTMLElement | null)?.closest(LEFTOVER_SKIP)
         if (skip && box.contains(skip)) continue
+        // Part of a sentence with keyword links: only translated as a whole.
+        if (n.parentElement?.closest(KEYWORD_SENTENCE)?.querySelector(".keyword")) continue
         todo.push(n as Text)
       }
       for (const node of todo) {
@@ -396,6 +411,7 @@ export default defineContentScript({
       root.querySelectorAll<HTMLElement>(".item-property").forEach(translateProperty)
       root.querySelectorAll<HTMLElement>(".item-mod").forEach(translateMod)
       root.querySelectorAll<HTMLElement>(".item-mod").forEach(translateAffixNames)
+      root.querySelectorAll<HTMLElement>(KEYWORD_SENTENCE).forEach(translateKeywordSentence)
       root.querySelectorAll<HTMLElement>(LEFTOVER_BOX).forEach(translateLeftovers)
       root.querySelectorAll<HTMLElement>(NOTABLE_SPAN).forEach(translateNotable)
     }
@@ -475,7 +491,10 @@ export default defineContentScript({
         const mod = node.closest?.(".item-mod") as HTMLElement | null
         if (mod) translateAffixNames(mod)
         const box = node.closest?.(LEFTOVER_BOX) as HTMLElement | null
-        if (box) translateLeftovers(box)
+        if (box) {
+          box.querySelectorAll<HTMLElement>(KEYWORD_SENTENCE).forEach(translateKeywordSentence)
+          translateLeftovers(box)
+        }
       }
       // Everything recorded during this flush is our own writing (the site's
       // changes were already delivered before the frame). Drop it so a

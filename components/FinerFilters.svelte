@@ -72,7 +72,7 @@
 
   {#if !collapsed}
     <div class="finer-body">
-      <div class="section-title">- {translate($languageStore, "finer.modifiers")} -</div>
+      <div class="finer-section-title">- {translate($languageStore, "finer.modifiers")} -</div>
       
       <div class="modifiers-list">
         {#each listModifiers as mod}
@@ -84,7 +84,7 @@
         {/each}
       </div>
 
-      <div class="section-title buyout-title">- {translate($languageStore, "finer.buyoutPrice")} -</div>
+      <div class="finer-section-title buyout-title">- {translate($languageStore, "finer.buyoutPrice")} -</div>
       <div class="buyout-controls">
         {#each BUYOUT_CURRENCY_PRESETS as preset}
           <button
@@ -155,7 +155,7 @@
   overflow-y: auto;
 }
 
-.section-title {
+.finer-section-title {
   color: rgba(238, 238, 238, 0.6);
   font-size: calc(10px * var(--bt-text-scale, 1));
   font-family: "FontinSmallcaps", serif;

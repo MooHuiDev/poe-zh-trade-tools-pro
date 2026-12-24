@@ -66,6 +66,7 @@
   const tutorialStepTabs: Record<string, SettingsTab> = {
     "settings-sidebar": "interface",
     "settings-language": "interface",
+    "settings-translation": "interface",
     "settings-equivalent": "results",
     "settings-bulk": "sidebar",
     "settings-history": "sidebar",
@@ -538,7 +539,7 @@
       </section>
 
       {#if ($settings.language === "zh-tw" || $settings.language === "zh-cn") && !isNativeCn}
-      <section class="settings-section settings-section--wide">
+      <section class="settings-section settings-section--wide" data-tutorial="settings-translation">
         <div class="section-heading">
           <h3 class="section-title">{translate($languageStore, "settings.tradeTranslationTitle")}</h3>
         </div>
@@ -1128,9 +1129,11 @@
 }
 
 .section-title {
-  /* pathofexile2.com frames every h3 inside its page with a 48px-tall
-     border-image banner; reset it so our headings look the same everywhere. */
+  /* pathofexile2.com styles its own .section-title (48px-tall border-image
+     banner, min-width 350px that pushed the "?" onto the switch label); reset
+     it so our headings look the same everywhere. */
   display: block;
+  min-width: 0;
   min-height: 0;
   height: auto;
   width: auto;
