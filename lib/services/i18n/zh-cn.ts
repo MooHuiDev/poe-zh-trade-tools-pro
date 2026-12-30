@@ -113,7 +113,7 @@ export const simplifiedChineseTranslations: Record<string, TranslationValue> = {
   "onboarding.step4Highlight2": "在更新后或想重温某个功能时特别实用。",
   "onboarding.step4Highlight3": "接下来的步骤会逐一标示其余的设置。",
   "onboarding.step5Eyebrow": "设置",
-  "onboarding.step5Title": "侧边字段置",
+  "onboarding.step5Title": "侧边栏位置",
   "onboarding.step5Body":
     "这些控制项会改变扩充功能在画面上的位置以及初始宽度。",
   "onboarding.step5Highlight1": "「靠左」会把面板移到交易站的左侧。",
@@ -138,6 +138,18 @@ export const simplifiedChineseTranslations: Record<string, TranslationValue> = {
     "再点「清除缓存并重新加载」，页面刷新后就会变成中文，导览也会接着继续。",
   "onboarding.translationHighlight3":
     "翻译数据约每 8 小时会自动更新；游戏刚改版想马上更新时，再点一次这个按钮即可。",
+  "onboarding.dataVersionEyebrow":
+    "关于",
+  "onboarding.dataVersionTitle":
+    "确认游戏数据版本",
+  "onboarding.dataVersionBody":
+    "点标签栏最右边的 ⓘ 进入「关于」页，最下方的「中文化数据版本」就是目前中文翻译对应的游戏版本。",
+  "onboarding.dataVersionHighlight1":
+    "PoE 和 PoE2 各有自己的版本，会依你所在的交易站显示。",
+  "onboarding.dataVersionHighlight2":
+    "游戏改版后，可以先来这里看版本更新了没。",
+  "onboarding.dataVersionHighlight3":
+    "还是旧版本时，到「设置」点「清除缓存并重新加载」，就会重新获取最新数据。",
   "onboarding.step7Eyebrow": "设置",
   "onboarding.step7Title": "等值定价",
   "onboarding.step7Body":
@@ -165,6 +177,20 @@ export const simplifiedChineseTranslations: Record<string, TranslationValue> = {
   "onboarding.step10Highlight1": "激活以保持「加入筛选」辅助面板可见。",
   "onboarding.step10Highlight2": "若你想要更简洁的侧边栏，就禁用它。",
   "onboarding.step10Highlight3": "它会影响扩充功能底部的辅助面板。",
+  "onboarding.syncEyebrow":
+    "设置",
+  "onboarding.syncTitle":
+    "跨设备同步书签",
+  "onboarding.syncBody":
+    "想在不同电脑使用同一份书签，可以打开这个功能。默认是关闭的，关闭时数据只留在本机。",
+  "onboarding.syncHighlight1":
+    "每台设备都要登录同一个浏览器账号，并各自打开这个开关。",
+  "onboarding.syncHighlight2":
+    "同步由浏览器负责，不是即时的：Chrome 约数秒到 1 分钟，Firefox 约 10 分钟。",
+  "onboarding.syncHighlight3":
+    "Chrome 以「加载已解压的扩展程序」手动安装的版本无法跨设备同步，请改用商店版。",
+  "onboarding.syncLink":
+    "查看完整的同步注意事项（GitHub）",
   "onboarding.step11Eyebrow": "设置",
   "onboarding.step11Title": "书签版面",
   "onboarding.step11Body":
@@ -212,7 +238,7 @@ export const simplifiedChineseTranslations: Record<string, TranslationValue> = {
   "popup.shortcut.poedb": "PoEDB",
   "popup.shortcut.poe2db": "PoE2DB",
   "popup.shortcut.ninja": "poe.ninja",
-  "settings.sidebarTitle": "侧边字段置",
+  "settings.sidebarTitle": "侧边栏位置",
   "settings.sidebarDescription":
     "选择你想让 Poe Zh Trade Tools Pro 面板出现在画面的哪一侧。",
   "settings.left": "靠左",

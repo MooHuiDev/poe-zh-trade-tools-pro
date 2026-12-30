@@ -70,6 +70,7 @@
     "settings-equivalent": "results",
     "settings-bulk": "sidebar",
     "settings-history": "sidebar",
+    "settings-sync": "bookmarks",
     "settings-bookmarks": "bookmarks"
   };
   const compactTradeActionOptions: Array<{ id: BookmarkTradeActionId; labelKey: string; icon: string }> = [
@@ -747,7 +748,7 @@
         <p class="section-description">{translate($languageStore, "settings.bookmarkCategoriesDescription")}</p>
       </section>
 
-      <section class="settings-section settings-section--wide">
+      <section class="settings-section settings-section--wide" data-tutorial="settings-sync">
         <div class="settings-section__header-row">
           <div class="section-heading">
             <h3 class="section-title">{translate($languageStore, "settings.bookmarkSyncTitle")}</h3>

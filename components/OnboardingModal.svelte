@@ -12,9 +12,11 @@
     | "settings-sidebar"
     | "settings-language"
     | "settings-translation"
+    | "about-data-version"
     | "settings-equivalent"
     | "settings-bulk"
     | "settings-history"
+    | "settings-sync"
     | "settings-bookmarks"
 
   type OnboardingStep = {
@@ -29,13 +31,16 @@
     title: string
     body: string
     steps: string[]
+    /** "Read more" link under the list. */
+    link?: { label: string; href: string }
   }
 
   interface Props {
     open?: boolean;
     showHistoryStep?: boolean;
     showEquivalentStep?: boolean;
-    /** Only Chinese interface languages have the "translate the market" switch. */
+    /** Only Chinese interface languages have the "translate the market" switch
+     *  (and need to know which game version the Chinese data covers). */
     showTranslationStep?: boolean;
     /** Resume here instead of the first step (after the tour's own reload). */
     startStepId?: string | null;
@@ -67,7 +72,11 @@
   let coachmarkElement: HTMLElement | null = $state(null)
   let coachmarkPlacement: "above" | "below" = $state("below")
 
-  let allSteps = $derived([
+  // The guide has the Chinese text first and the English text under "#english".
+  const SYNC_GUIDE_URL =
+    "https://github.com/MooHuiDev/poe-zh-trade-tools-pro/blob/main/docs/SYNC.md"
+
+  let allSteps = $derived<OnboardingStep[]>([
     {
       id: "create-folder" as OnboardingStepId,
       page: "bookmarks" as OnboardingPage,
@@ -168,6 +177,22 @@
       ]
     },
     {
+      id: "about-data-version" as OnboardingStepId,
+      page: "about" as OnboardingPage,
+      targetSelector: '[data-tutorial="about-data-version"]',
+      // The line is missing until the data has been downloaded once.
+      fallbackSelector: '[data-tutorial="about-version"]',
+      preferredPlacement: "above",
+      eyebrow: translate($languageStore, "onboarding.dataVersionEyebrow"),
+      title: translate($languageStore, "onboarding.dataVersionTitle"),
+      body: translate($languageStore, "onboarding.dataVersionBody"),
+      steps: [
+        translate($languageStore, "onboarding.dataVersionHighlight1"),
+        translate($languageStore, "onboarding.dataVersionHighlight2"),
+        translate($languageStore, "onboarding.dataVersionHighlight3")
+      ]
+    },
+    {
       id: "settings-equivalent" as OnboardingStepId,
       page: "settings" as OnboardingPage,
       targetSelector: '[data-tutorial="settings-equivalent"]',
@@ -210,6 +235,25 @@
       ]
     },
     {
+      id: "settings-sync" as OnboardingStepId,
+      page: "settings" as OnboardingPage,
+      targetSelector: '[data-tutorial="settings-sync"]',
+      preferredPlacement: "below",
+      scrollToTop: true,
+      eyebrow: translate($languageStore, "onboarding.syncEyebrow"),
+      title: translate($languageStore, "onboarding.syncTitle"),
+      body: translate($languageStore, "onboarding.syncBody"),
+      steps: [
+        translate($languageStore, "onboarding.syncHighlight1"),
+        translate($languageStore, "onboarding.syncHighlight2"),
+        translate($languageStore, "onboarding.syncHighlight3")
+      ],
+      link: {
+        label: translate($languageStore, "onboarding.syncLink"),
+        href: $languageStore.startsWith("zh") ? SYNC_GUIDE_URL : `${SYNC_GUIDE_URL}#english`
+      }
+    },
+    {
       id: "settings-bookmarks" as OnboardingStepId,
       page: "settings" as OnboardingPage,
       targetSelector: '[data-tutorial="settings-bookmarks"]',
@@ -229,7 +273,7 @@
     (showHistoryStep ? allSteps : allSteps.filter((step) => step.id !== "history")).filter(
       (step) =>
         (showEquivalentStep || step.id !== "settings-equivalent") &&
-        (showTranslationStep || step.id !== "settings-translation")
+        (showTranslationStep || (step.id !== "settings-translation" && step.id !== "about-data-version"))
     )
   )
 
@@ -438,6 +482,14 @@
         {/each}
       </ol>
 
+      {#if steps[currentStep].link}
+        <a
+          class="onboarding-link"
+          href={steps[currentStep].link.href}
+          target="_blank"
+          rel="noopener noreferrer">{steps[currentStep].link.label}</a>
+      {/if}
+
       <div class="onboarding-coachmark__footer">
         <span class="onboarding-progress">
           {translate($languageStore, "onboarding.stepCounter", {
@@ -601,6 +653,18 @@
   color: rgba(238, 238, 238, 0.88);
   font-size: calc(11px * var(--bt-text-scale, 1));
   line-height: 1.45;
+}
+
+.onboarding-link {
+  display: inline-block;
+  margin-top: 12px;
+  color: #d8b878;
+  font-size: calc(11px * var(--bt-text-scale, 1));
+  line-height: 1.45;
+  text-decoration: underline;
+}
+.onboarding-link:hover {
+  color: #f1dfbe;
 }
 
 .onboarding-coachmark__footer {

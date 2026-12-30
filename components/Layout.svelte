@@ -69,9 +69,11 @@ import About from "./pages/About.svelte";
     | 'settings-sidebar'
     | 'settings-language'
     | 'settings-translation'
+    | 'about-data-version'
     | 'settings-equivalent'
     | 'settings-bulk'
     | 'settings-history'
+    | 'settings-sync'
     | 'settings-bookmarks'
     | null = $state(null);
   let onboardingTutorialFolderId: string | null = $state(null);
@@ -282,7 +284,7 @@ import About from "./pages/About.svelte";
     const shouldShowOnboarding = storageService.getLocalValue(ONBOARDING_SEEN_KEY) !== "true";
     if (storageService.getLocalValue(ONBOARDING_RESUME_KEY) === "true" && showTranslationStep) {
       // Switch is on: go on with the next step. Still off: show the step again.
-      await resumeOnboarding($settings.translateTradeSite ? 'settings-equivalent' : 'settings-translation');
+      await resumeOnboarding($settings.translateTradeSite ? 'about-data-version' : 'settings-translation');
     } else if (shouldShowOnboarding) {
       await openOnboarding();
     }
@@ -306,9 +308,10 @@ import About from "./pages/About.svelte";
     await cleanupTutorialArtifacts();
   };
 
-  const resumeOnboarding = async (stepId: 'settings-translation' | 'settings-equivalent') => {
-    currentPage = 'settings';
-    onboardingHighlightedPage = 'settings';
+  const resumeOnboarding = async (stepId: 'settings-translation' | 'about-data-version') => {
+    const page = stepId === 'about-data-version' ? 'about' : 'settings';
+    currentPage = page;
+    onboardingHighlightedPage = page;
     onboardingCurrentStepId = stepId;
     onboardingStartStepId = stepId;
     await tick();
@@ -381,9 +384,11 @@ import About from "./pages/About.svelte";
       | 'settings-sidebar'
       | 'settings-language'
       | 'settings-translation'
+      | 'about-data-version'
       | 'settings-equivalent'
       | 'settings-bulk'
       | 'settings-history'
+      | 'settings-sync'
       | 'settings-bookmarks'
   ) => {
     onboardingHighlightedPage = page;

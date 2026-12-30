@@ -154,6 +154,18 @@ export const englishTranslations: Record<string, TranslationValue> = {
     "Then click \"Clear cache & reload\". The page reloads in Chinese and this guide continues.",
   "onboarding.translationHighlight3":
     "Translations update automatically about every 8 hours. To update right after a game patch, click the same button again.",
+  "onboarding.dataVersionEyebrow":
+    "About",
+  "onboarding.dataVersionTitle":
+    "Check the game data version",
+  "onboarding.dataVersionBody":
+    "Open the About page with the ⓘ button at the right end of the tabs. \"Localization data\" at the bottom shows which game version the Chinese translation covers.",
+  "onboarding.dataVersionHighlight1":
+    "PoE and PoE2 have separate versions; you see the one for the trade site you are on.",
+  "onboarding.dataVersionHighlight2":
+    "After a game patch, check here whether the version has changed.",
+  "onboarding.dataVersionHighlight3":
+    "If it is still the old version, click \"Clear cache & reload\" in Settings to download the latest data.",
   "onboarding.step7Eyebrow": "Settings",
   "onboarding.step7Title": "Equivalent Pricing",
   "onboarding.step7Body":
@@ -190,6 +202,20 @@ export const englishTranslations: Record<string, TranslationValue> = {
   "onboarding.step10Highlight2": "Disable it if you want a simpler sidebar.",
   "onboarding.step10Highlight3":
     "It affects the helper panel at the bottom of the extension.",
+  "onboarding.syncEyebrow":
+    "Settings",
+  "onboarding.syncTitle":
+    "Sync bookmarks across devices",
+  "onboarding.syncBody":
+    "Use the same bookmarks on several computers. Off by default: your data stays on this device.",
+  "onboarding.syncHighlight1":
+    "On each device, sign in to the same browser account and turn this on.",
+  "onboarding.syncHighlight2":
+    "It is not instant: up to about 1 minute on Chrome, about 10 minutes on Firefox.",
+  "onboarding.syncHighlight3":
+    "Chrome \"Load unpacked\" installs cannot sync. Use the Web Store version.",
+  "onboarding.syncLink":
+    "Read the full sync guide (GitHub)",
   "onboarding.step11Eyebrow": "Settings",
   "onboarding.step11Title": "Bookmark Layout",
   "onboarding.step11Body":

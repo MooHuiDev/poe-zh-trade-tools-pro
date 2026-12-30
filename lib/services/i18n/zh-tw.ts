@@ -138,6 +138,18 @@ export const traditionalChineseTranslations: Record<string, TranslationValue> = 
     "再點「清除快取並重新載入」，頁面重整後就會變成中文，導覽也會接著繼續。",
   "onboarding.translationHighlight3":
     "翻譯資料約每 8 小時會自動更新；遊戲剛改版想馬上更新時，再點一次這個按鈕即可。",
+  "onboarding.dataVersionEyebrow":
+    "關於",
+  "onboarding.dataVersionTitle":
+    "確認遊戲資料版本",
+  "onboarding.dataVersionBody":
+    "點分頁列最右邊的 ⓘ 進入「關於」頁，最下方的「中文化資料版本」就是目前中文翻譯對應的遊戲版本。",
+  "onboarding.dataVersionHighlight1":
+    "PoE 和 PoE2 各有自己的版本，會依你所在的交易站顯示。",
+  "onboarding.dataVersionHighlight2":
+    "遊戲改版後，可以先來這裡看版本更新了沒。",
+  "onboarding.dataVersionHighlight3":
+    "還是舊版本時，到「設定」點「清除快取並重新載入」，就會重新抓取最新資料。",
   "onboarding.step7Eyebrow": "設定",
   "onboarding.step7Title": "等值定價",
   "onboarding.step7Body":
@@ -165,6 +177,20 @@ export const traditionalChineseTranslations: Record<string, TranslationValue> = 
   "onboarding.step10Highlight1": "啟用以保持「加入篩選」輔助面板可見。",
   "onboarding.step10Highlight2": "若你想要更簡潔的側邊欄，就停用它。",
   "onboarding.step10Highlight3": "它會影響擴充功能底部的輔助面板。",
+  "onboarding.syncEyebrow":
+    "設定",
+  "onboarding.syncTitle":
+    "跨裝置同步書籤",
+  "onboarding.syncBody":
+    "想在不同電腦使用同一份書籤，可以開啟這個功能。預設是關閉的，關閉時資料只留在本機。",
+  "onboarding.syncHighlight1":
+    "每台裝置都要登入同一個瀏覽器帳號，並各自打開這個開關。",
+  "onboarding.syncHighlight2":
+    "同步由瀏覽器負責，不是即時的：Chrome 約數秒到 1 分鐘，Firefox 約 10 分鐘。",
+  "onboarding.syncHighlight3":
+    "Chrome 以「載入未封裝項目」手動安裝的版本無法跨裝置同步，請改用商店版。",
+  "onboarding.syncLink":
+    "查看完整的同步注意事項（GitHub）",
   "onboarding.step11Eyebrow": "設定",
   "onboarding.step11Title": "書籤版面",
   "onboarding.step11Body":

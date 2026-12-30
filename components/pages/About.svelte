@@ -141,9 +141,9 @@
         <strong>KroxiLabs</strong>
       </a>
     </p>
-    <p class="about-footer__meta">{translate($languageStore, "about.version", { version })}</p>
+    <p class="about-footer__meta" data-tutorial="about-version">{translate($languageStore, "about.version", { version })}</p>
     {#if dataVersion}
-      <p class="about-footer__meta">{translate($languageStore, "about.dataVersion")} {dataVersion}</p>
+      <p class="about-footer__meta" data-tutorial="about-data-version">{translate($languageStore, "about.dataVersion")} {dataVersion}</p>
     {/if}
   </footer>
 </section>

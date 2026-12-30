@@ -9,6 +9,7 @@ import { isNativeChineseTradeSite, tradeHosts } from "~/lib/config/trade-hosts"
 import { getTradeTranslationState } from "~/lib/services/trade-translation"
 import { toSimplified } from "~/lib/poe-zh-cn/convert"
 import { translateMagicName, type AffixNames } from "~/lib/poe-zh-supplement/magic-name"
+import { translatePrefixedName } from "~/lib/poe-zh-supplement/name-prefix"
 
 /**
  * Supplementary Traditional-Chinese pass.
@@ -226,24 +227,20 @@ export default defineContentScript({
       if (node.parentElement?.closest?.(".item-mod .keyword")) return
       // Same for descriptions with keyword links (pathofexile2.com gems).
       if (node.parentElement?.closest?.(".item-popup__content [class*='-text'] .lc")?.querySelector(".keyword")) return
-      // Item with quality but no affixes: "Superior Bismuth Flask" -> 精良的 灰岩藥劑
-      // (ClientStrings QualityItem "Superior {0}" -> "精良的 {0}", same in the
-      // Taiwan, 騰訊服 and PoE2 clients). Checked before the magic-name rule, or
-      // "Superior" would be read as the gear prefix of the same name.
+      // Header prefixes: "Vestigial Gladiator Plate" -> 殘存 角鬥重鎧, also
+      // Foulborn / Synthesised / Superior (see name-prefix.ts). Checked before
+      // the magic-name rule, or "Superior" would be read as the gear prefix of
+      // the same name.
       if (node.parentElement?.closest?.(".item-popup__header-line")) {
-        // Foulborn unique: "Foulborn Mageblood" -> 穢生 魔血. Game format is
-        // ClientStrings MutatedUniqueName "Foulborn {0}" -> 繁 "穢生 {0}" /
-        // 騰訊服 "秽生{0}" (no space).
-        const foul = trimmed.match(/^Foulborn (.+)$/)
-        const foulName = foul ? lookup(normalize(foul[1])) : undefined
-        if (foulName && hasChinese(foulName)) {
-          node.nodeValue = raw.replace(trimmed, cn ? `秽生${foulName}` : `穢生 ${foulName}`)
-          return
-        }
-        const sup = trimmed.match(/^Superior (.+)$/)
-        const base = sup ? lookup(normalize(sup[1])) : undefined
-        if (base && hasChinese(base)) {
-          node.nodeValue = raw.replace(trimmed, `${s("精良的")} ${base}`)
+        const magicHeader = !!node.parentElement.closest(".item-popup__header--magic")
+        const prefixed = translatePrefixedName(trimmed, cn, (rest, prefix) =>
+          lookup(normalize(rest)) ||
+          (magicAffix && magicHeader && prefix !== "Superior"
+            ? translateMagicName(rest, lookup, normalize, magicAffix)
+            : undefined)
+        )
+        if (prefixed) {
+          node.nodeValue = raw.replace(trimmed, prefixed)
           return
         }
       }
